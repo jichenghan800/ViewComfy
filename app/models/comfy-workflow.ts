@@ -35,7 +35,8 @@ export class ComfyWorkflow {
           }
           obj = obj[path[i]];
         }
-        if (input.value instanceof File) {
+        // Check if the value is a file by checking its properties instead of instanceof File
+        if (input.value && typeof input.value === 'object' && 'name' in input.value && 'type' in input.value && 'size' in input.value) {
           if (path[path.length - 1] === "viewcomfymask") {
             await this.uploadMaskToComfy({
               comfyUIService,

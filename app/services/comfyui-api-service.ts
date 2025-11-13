@@ -261,7 +261,12 @@ export class ComfyUIAPIService {
             }
 
             const blob = await response.blob();
-            return new File([blob], file.filename, { type: mime.lookup(file.filename) || "application/octet-stream" });
+            // Create File-like object for server compatibility
+            return Object.assign(blob, {
+                name: file.filename,
+                lastModified: Date.now(),
+                webkitRelativePath: ""
+            }) as File;
 
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
         } catch (error: any) {
