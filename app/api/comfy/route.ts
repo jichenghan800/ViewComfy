@@ -19,8 +19,9 @@ export async function POST(request: NextRequest) {
 
     for (const [key, value] of Array.from(formData.entries())) {
         if (key !== 'workflow') {
-            if (value instanceof File) {
-                viewComfy.inputs.push({ key, value });
+            // Check if the value is a file by checking its properties instead of instanceof File
+            if (value && typeof value === 'object' && 'name' in value && 'type' in value && 'size' in value) {
+                viewComfy.inputs.push({ key, value: value as File });
             }
         }
     }

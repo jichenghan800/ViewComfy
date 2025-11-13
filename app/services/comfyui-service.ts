@@ -69,10 +69,10 @@ export class ComfyUIService {
                                     console.log(`Skipping non-JSON output (likely text from ComfyUI node): ${String(file).substring(0, 100)}...`);
 
                                     if (textOutputEnabled) {
-                                        // Save text outputs if enabled
-                                        outputBuffer = new File([file], `text_${Date.now()}.txt`, {
-                                            type: "text/plain"
-                                        });
+                                        // For now, skip text outputs to avoid File constructor issues in server environment
+                                        // TODO: Implement proper text output handling for server-side rendering
+                                        console.log("Text output detected but skipped due to server-side compatibility. This may be implemented in a future update.");
+                                        continue;
                                     } else {
                                         // Skip this file but continue processing other files
                                         console.log("Text output skipped (textOutputEnabled is false). Enable it in view_comfy.json if needed.");

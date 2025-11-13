@@ -210,23 +210,33 @@ const ViewComfyContext = createContext<ViewComfyContextType | undefined>(undefin
 export function ViewComfyProvider({ children }: { children: ReactNode }) {
     const [viewComfyState, dispatch] = useReducer(viewComfyReducer, { viewComfys: [], viewComfyDraft: undefined, currentViewComfy: undefined });
     const [wasRestoredFromPersistence, setWasRestoredFromPersistence] = useState(false);
+    const [isInitialized, setIsInitialized] = useState(false);
 
     // Load persisted state on mount
     useEffect(() => {
+        if (isInitialized) return; // Prevent double loading
+
+        console.log('ViewComfy: Provider mounting, checking for persisted state...');
         const persistedState = loadPersistedState();
+
         if (persistedState) {
             const convertedState = convertPersistedStateToViewComfyState(persistedState);
+            console.log('ViewComfy: Dispatching restored state', convertedState);
             dispatch({
                 type: ActionType.RESTORE_FROM_PERSISTENCE,
                 payload: convertedState
             });
             setWasRestoredFromPersistence(true);
             console.info('ViewComfy: Restored workflow state from previous session');
+        } else {
+            console.log('ViewComfy: No persisted state to restore');
         }
-    }, []);
 
-    // Auto-save state to localStorage whenever it changes
-    useViewComfyPersistence(viewComfyState, true);
+        setIsInitialized(true);
+    }, [isInitialized]);
+
+    // Auto-save state to localStorage whenever it changes (but not on initial load)
+    useViewComfyPersistence(viewComfyState, isInitialized);
 
     const clearPersistedWorkflows = () => {
         clearPersistedState();

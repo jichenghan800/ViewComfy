@@ -40,6 +40,11 @@ export const useViewComfyPersistence = (
       return;
     }
 
+    // Only persist if there's meaningful data
+    if (state.viewComfys.length === 0 && !state.viewComfyDraft && !state.currentViewComfy) {
+      return;
+    }
+
     const stateToSave: PersistedState = {
       version: STORAGE_VERSION,
       timestamp: Date.now(),
@@ -67,7 +72,11 @@ export const useViewComfyPersistence = (
       try {
         localStorage.setItem(STORAGE_KEY, serializedState);
         lastSavedStateRef.current = serializedState;
-        console.debug('ViewComfy: State persisted to localStorage');
+        console.log('ViewComfy: State persisted to localStorage', {
+          workflowsCount: state.viewComfys.length,
+          hasDraft: !!state.viewComfyDraft,
+          hasCurrent: !!state.currentViewComfy
+        });
       } catch (error) {
         console.warn('ViewComfy: Failed to save state to localStorage:', error);
       }
@@ -83,32 +92,48 @@ export const useViewComfyPersistence = (
  */
 export const loadPersistedState = (): PersistedState | null => {
   if (typeof window === 'undefined') {
+    console.log('ViewComfy: SSR detected, skipping localStorage load');
     return null;
   }
 
   try {
     const storedState = localStorage.getItem(STORAGE_KEY);
     if (!storedState) {
+      console.log('ViewComfy: No persisted state found in localStorage');
       return null;
     }
+
+    console.log('ViewComfy: Found persisted state in localStorage');
 
     const parsedState: PersistedState = JSON.parse(storedState);
 
     // Validate version compatibility
     if (parsedState.version !== STORAGE_VERSION) {
-      console.warn('ViewComfy: Stored state version mismatch, ignoring');
+      console.warn('ViewComfy: Stored state version mismatch, ignoring', {
+        stored: parsedState.version,
+        expected: STORAGE_VERSION
+      });
       return null;
     }
 
     // Check if state is not too old (e.g., older than 7 days)
     const maxAge = 7 * 24 * 60 * 60 * 1000; // 7 days in milliseconds
     if (Date.now() - parsedState.timestamp > maxAge) {
-      console.warn('ViewComfy: Stored state is too old, ignoring');
+      console.warn('ViewComfy: Stored state is too old, ignoring', {
+        age: Date.now() - parsedState.timestamp,
+        maxAge
+      });
       clearPersistedState();
       return null;
     }
 
-    console.debug('ViewComfy: Loaded persisted state from localStorage');
+    console.log('ViewComfy: Successfully loaded persisted state', {
+      workflowsCount: parsedState.viewComfys.length,
+      hasDraft: !!parsedState.viewComfyDraft,
+      hasCurrent: !!parsedState.currentViewComfy,
+      age: Date.now() - parsedState.timestamp
+    });
+
     return parsedState;
   } catch (error) {
     console.warn('ViewComfy: Failed to load persisted state:', error);
