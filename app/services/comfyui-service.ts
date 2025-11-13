@@ -64,14 +64,19 @@ export class ComfyUIService {
                                     } else {
                                         throw new Error(`Output has a wrong shape: ${file}`);
                                     }
-                                } catch (error) {
-                                    console.error(error);
+                                } catch {
+                                    // JSON parse failed - this is likely text output from a node
+                                    console.log(`Skipping non-JSON output (likely text from ComfyUI node): ${String(file).substring(0, 100)}...`);
+
                                     if (textOutputEnabled) {
+                                        // Save text outputs if enabled
                                         outputBuffer = new File([file], `text_${Date.now()}.txt`, {
                                             type: "text/plain"
                                         });
                                     } else {
-                                        return;
+                                        // Skip this file but continue processing other files
+                                        console.log("Text output skipped (textOutputEnabled is false). Enable it in view_comfy.json if needed.");
+                                        continue;
                                     }
                                 }
                             }
@@ -88,8 +93,10 @@ export class ComfyUIService {
                             controller.enqueue(new Uint8Array(await outputBuffer.arrayBuffer()));
                             controller.enqueue(new TextEncoder().encode("\r\n--BLOB_SEPARATOR--\r\n"));
                         } catch (error) {
-                            console.error("Failed to get output file");
-                            console.error(error);
+                            console.error("Failed to process output file, but continuing with others:", error);
+                            // Log file info for debugging
+                            console.log("Problematic file info:", String(file).substring(0, 200));
+                            // Continue to next file instead of stopping the entire stream
                         }
                     }
                     controller.close();

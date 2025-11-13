@@ -91,9 +91,14 @@ export class ComfyUIAPIService {
         let event: IComfyUIWSEventData | undefined;
         try {
             event = JSON.parse(eventData) as IComfyUIWSEventData;
-        } catch (error) {
-            console.log("Error parsing event data:", eventData);
-            console.error(error);
+        } catch {
+            // Skip non-JSON data (HTML, binary, or plain text from ComfyUI nodes)
+            // This is normal for certain node types that output text or HTML
+            console.log("Skipping non-JSON WebSocket message (likely HTML/text output from ComfyUI node)");
+            // Only log first 200 chars to avoid flooding logs
+            if (typeof eventData === 'string' && eventData.length > 0) {
+                console.log("Preview:", eventData.substring(0, 200));
+            }
             return;
         }
 

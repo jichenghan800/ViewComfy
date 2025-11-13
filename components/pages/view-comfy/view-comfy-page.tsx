@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { ErrorAlertDialog } from '@/components/ui/error-alert-dialog';
 import WorkflowSwitcher from '@/components/workflow-switchter';
 import { Input } from '@/components/ui/input';
+import { RestoredWorkflowNotification } from '@/components/ui/restored-workflow-notification';
 
 class WorkflowJSONError extends Error {
     constructor() {
@@ -25,9 +26,10 @@ class WorkflowJSONError extends Error {
 export default function ViewComfyPage() {
 
     const [file, setFile] = useState<File | null>(null);
-    const { viewComfyState, viewComfyStateDispatcher } = useViewComfy();
+    const { viewComfyState, viewComfyStateDispatcher, wasRestoredFromPersistence, setWasRestoredFromPersistence } = useViewComfy();
     const [errorDialog, setErrorDialog] = useState<{ open: boolean, error: Error | undefined }>({ open: false, error: undefined });
     const [viewJSON] = useState<boolean>(false);
+    const [showRestoredNotification, setShowRestoredNotification] = useState<boolean>(false);
 
     const [appTitle, setAppTitle] = useState<string>(viewComfyState.appTitle || "");
     const [appImg, setAppImg] = useState<string>(viewComfyState.appImg || "");
@@ -59,6 +61,15 @@ export default function ViewComfyPage() {
     useEffect(() => {
         setAppImg(viewComfyState.appImg || "");
     }, [viewComfyState.appImg]);
+
+    // Show notification when workflows are restored from persistence
+    useEffect(() => {
+        if (wasRestoredFromPersistence && viewComfyState.viewComfys.length > 0) {
+            setShowRestoredNotification(true);
+            // Reset the flag so notification doesn't show again
+            setWasRestoredFromPersistence(false);
+        }
+    }, [wasRestoredFromPersistence, viewComfyState.viewComfys.length, setWasRestoredFromPersistence]); // Depend on restoration flag
 
 
     useEffect(() => {
@@ -253,6 +264,11 @@ export default function ViewComfyPage() {
                 open={errorDialog.open}
                 errorDescription={getErrorText(errorDialog.error)}
                 onClose={() => setErrorDialog({ open: false, error: undefined })} />
+            <RestoredWorkflowNotification
+                show={showRestoredNotification}
+                onDismiss={() => setShowRestoredNotification(false)}
+                workflowCount={viewComfyState.viewComfys.length}
+            />
         </div>
     )
 }

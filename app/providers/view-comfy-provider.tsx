@@ -1,5 +1,12 @@
 import type { IMultiValueInput } from '@/lib/workflow-api-parser';
-import React, { createContext, useContext, useReducer, type ReactNode, type Dispatch } from 'react';
+import React, { createContext, useContext, useReducer, useEffect, useState, type ReactNode, type Dispatch } from 'react';
+import {
+  useViewComfyPersistence,
+  loadPersistedState,
+  convertPersistedStateToViewComfyState,
+  clearPersistedState,
+  hasPersistedState
+} from '@/hooks/use-view-comfy-persistence';
 
 export interface IViewComfyBase {
     title: string;
@@ -55,7 +62,8 @@ export enum ActionType {
     RESET_CURRENT_AND_DRAFT_VIEW_COMFY = "RESET_CURRENT_AND_DRAFT_VIEW_COMFY",
     INIT_VIEW_COMFY = "INIT_VIEW_COMFY",
     SET_APP_TITLE = "SET_APP_TITLE",
-    SET_APP_IMG = "SET_APP_IMG"
+    SET_APP_IMG = "SET_APP_IMG",
+    RESTORE_FROM_PERSISTENCE = "RESTORE_FROM_PERSISTENCE"
 }
 
 // Update the Action type to use the enum
@@ -69,6 +77,7 @@ export type Action =
     | { type: ActionType.INIT_VIEW_COMFY; payload: IViewComfyJSON }
     | { type: ActionType.SET_APP_TITLE; payload: string }
     | { type: ActionType.SET_APP_IMG; payload: string }
+    | { type: ActionType.RESTORE_FROM_PERSISTENCE; payload: Partial<IViewComfyState> }
 
 function viewComfyReducer(state: IViewComfyState, action: Action): IViewComfyState {
     switch (action.type) {
@@ -175,6 +184,11 @@ function viewComfyReducer(state: IViewComfyState, action: Action): IViewComfySta
                 ...state,
                 appImg: action.payload
             };
+        case ActionType.RESTORE_FROM_PERSISTENCE:
+            return {
+                ...state,
+                ...action.payload
+            };
         default:
             return state;
     }
@@ -183,15 +197,62 @@ function viewComfyReducer(state: IViewComfyState, action: Action): IViewComfySta
 interface ViewComfyContextType {
     viewComfyState: IViewComfyState;
     viewComfyStateDispatcher: Dispatch<Action>;
+    // Utility functions for managing persistence
+    clearPersistedWorkflows: () => void;
+    hasPersistedWorkflows: () => boolean;
+    // Flag to track if state was restored from persistence
+    wasRestoredFromPersistence: boolean;
+    setWasRestoredFromPersistence: (value: boolean) => void;
 }
 
 const ViewComfyContext = createContext<ViewComfyContextType | undefined>(undefined);
 
 export function ViewComfyProvider({ children }: { children: ReactNode }) {
     const [viewComfyState, dispatch] = useReducer(viewComfyReducer, { viewComfys: [], viewComfyDraft: undefined, currentViewComfy: undefined });
+    const [wasRestoredFromPersistence, setWasRestoredFromPersistence] = useState(false);
+
+    // Load persisted state on mount
+    useEffect(() => {
+        const persistedState = loadPersistedState();
+        if (persistedState) {
+            const convertedState = convertPersistedStateToViewComfyState(persistedState);
+            dispatch({
+                type: ActionType.RESTORE_FROM_PERSISTENCE,
+                payload: convertedState
+            });
+            setWasRestoredFromPersistence(true);
+            console.info('ViewComfy: Restored workflow state from previous session');
+        }
+    }, []);
+
+    // Auto-save state to localStorage whenever it changes
+    useViewComfyPersistence(viewComfyState, true);
+
+    const clearPersistedWorkflows = () => {
+        clearPersistedState();
+        dispatch({
+            type: ActionType.RESET_CURRENT_AND_DRAFT_VIEW_COMFY,
+            payload: undefined
+        });
+        setWasRestoredFromPersistence(false);
+        console.info('ViewComfy: Cleared persisted workflow state');
+    };
+
+    const hasPersistedWorkflows = () => {
+        return hasPersistedState();
+    };
 
     return (
-        <ViewComfyContext.Provider value={{ viewComfyState, viewComfyStateDispatcher: dispatch }}>
+        <ViewComfyContext.Provider
+            value={{
+                viewComfyState,
+                viewComfyStateDispatcher: dispatch,
+                clearPersistedWorkflows,
+                hasPersistedWorkflows,
+                wasRestoredFromPersistence,
+                setWasRestoredFromPersistence
+            }}
+        >
             {children}
         </ViewComfyContext.Provider>
     );
