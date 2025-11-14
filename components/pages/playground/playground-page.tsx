@@ -562,6 +562,27 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                                         <Button
                                             variant="outline"
                                             onClick={async () => {
+                                                try {
+                                                    if (typeof window !== "undefined") {
+                                                        const rid = window.localStorage.getItem("vc:pendingRunId");
+                                                        if (rid) {
+                                                            await fetch(`/api/comfy/cancel?runId=${encodeURIComponent(rid)}`, { method: "POST" });
+                                                            window.localStorage.removeItem("vc:pendingRunId");
+                                                            window.localStorage.removeItem("vc:pendingRunAt");
+                                                        }
+                                                    }
+                                                } catch { /* ignore */ }
+                                                setLoading(false);
+                                            }}
+                                        >
+                                            Cancel Pending
+                                        </Button>
+                                        <span className="text-xs text-muted-foreground">Stop waiting current pending run</span>
+                                    </div>
+                                    <div className="flex items-center gap-3">
+                                        <Button
+                                            variant="outline"
+                                            onClick={async () => {
                                                 // Revoke in-memory object URLs and clear state + IndexedDB
                                                 for (const generation of Object.values(results)) {
                                                     for (const output of generation.outputs) {
@@ -612,6 +633,25 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                                     />
                                     <Label htmlFor="auto-download-mobile">Auto-download results on success</Label>
                                 </div>
+                                <Button
+                                    variant="outline"
+                                    className="mb-3"
+                                    onClick={async () => {
+                                        try {
+                                            if (typeof window !== "undefined") {
+                                                const rid = window.localStorage.getItem("vc:pendingRunId");
+                                                if (rid) {
+                                                    await fetch(`/api/comfy/cancel?runId=${encodeURIComponent(rid)}`, { method: "POST" });
+                                                    window.localStorage.removeItem("vc:pendingRunId");
+                                                    window.localStorage.removeItem("vc:pendingRunAt");
+                                                }
+                                            }
+                                        } catch { /* ignore */ }
+                                        setLoading(false);
+                                    }}
+                                >
+                                    Cancel Pending
+                                </Button>
                                 <Button
                                     variant="outline"
                                     onClick={async () => {
