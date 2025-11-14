@@ -355,7 +355,11 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
             try {
                 if (typeof window !== "undefined") {
                     const pendingRunId = window.localStorage.getItem("vc:pendingRunId");
-                    if (pendingRunId) {
+                    const pendingAtStr = window.localStorage.getItem("vc:pendingRunAt");
+                    const pendingAt = pendingAtStr ? parseInt(pendingAtStr, 10) : Date.now();
+                    const now = Date.now();
+                    const maxStaleMs = 5 * 60 * 1000; // 5 minutes
+                    if (pendingRunId && (now - pendingAt) <= maxStaleMs) {
                         setLoading(true);
                         // Poll status and fetch files, then onSetResults
                         let attempts = 0;
@@ -414,6 +418,13 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                             setLoading(false);
                         };
                         await poll();
+                    } else if (pendingRunId) {
+                        // Stale pending, clear it
+                        try {
+                            window.localStorage.removeItem("vc:pendingRunId");
+                            window.localStorage.removeItem("vc:pendingRunAt");
+                        } catch { /* ignore */ }
+                        setLoading(false);
                     }
                 }
             } catch { /* ignore */ }
