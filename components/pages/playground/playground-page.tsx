@@ -56,6 +56,7 @@ import { saveResult, loadAllResults, PersistedResult, clearAll } from "@/app/hel
 import { SettingsService } from "@/app/services/settings-service";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { AspectVideo } from "@/components/ui/aspect-video";
 
 
 export interface IOutput {
@@ -761,13 +762,12 @@ export function VideoDialog({ output }: { output: IOutput }) {
     return (
         <Dialog>
             <DialogTrigger asChild>
-                <video
+                <AspectVideo
                     key={output.url}
-                    className="w-full max-h-64 h-auto object-contain rounded-md hover:cursor-pointer"
+                    src={output.url}
                     controls
-                >
-                    <source src={output.url} />
-                </video>
+                    wrapperClassName="hover:cursor-pointer"
+                />
             </DialogTrigger>
             <DialogContent className="max-w-fit max-h-[90vh] border-0 p-0 bg-transparent [&>button]:bg-background [&>button]:border [&>button]:border-border [&>button]:rounded-full [&>button]:p-1 [&>button]:shadow-md">
                 <video

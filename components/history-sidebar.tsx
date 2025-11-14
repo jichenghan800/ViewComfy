@@ -372,13 +372,15 @@ function BlobPreview({
                             </div>
                         )}
                         {previewBlob.contentType.startsWith("video/") && (
-                            <div className="w-[140px] h-[140px] relative bg-muted rounded-md overflow-hidden">
-                                <video
-                                    key={previewBlob.id}
-                                    className="w-full h-full object-contain rounded-md hover:cursor-pointer transition-all hover:scale-105"
-                                >
-                                    <source src={previewBlob.filepath} />
-                                </video>
+                            <div className="w-[140px] bg-muted rounded-md overflow-hidden">
+                                <div className="w-full" style={{ aspectRatio: "1 / 1" }}>
+                                    <video
+                                        key={previewBlob.id}
+                                        className="w-full h-full object-contain hover:cursor-pointer transition-all hover:scale-105"
+                                    >
+                                        <source src={previewBlob.filepath} />
+                                    </video>
+                                </div>
                             </div>
                         )}
                         {previewBlob.contentType.startsWith("audio/") && (
