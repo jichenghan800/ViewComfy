@@ -351,12 +351,55 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                 // ignore rehydrate failures
                 console.error("Rehydrate failed:", e);
             }
+            // Continue pending run if exists
+            try {
+                if (typeof window !== "undefined") {
+                    const pendingRunId = window.localStorage.getItem("vc:pendingRunId");
+                    if (pendingRunId) {
+                        setLoading(true);
+                        // Poll status and fetch files, then onSetResults
+                        const poll = async (): Promise<void> => {
+                            const res = await fetch(`/api/comfy/status?runId=${encodeURIComponent(pendingRunId)}`);
+                            if (!res.ok) {
+                                await new Promise(r => setTimeout(r, 2000));
+                                return poll();
+                            }
+                            const meta = await res.json() as { status: string; outputs?: Array<{ filename: string; contentType: string; size: number }>; error?: string };
+                            if (meta.status === "error") {
+                                setLoading(false);
+                                return;
+                            }
+                            if (meta.status !== "completed") {
+                                await new Promise(r => setTimeout(r, 2000));
+                                return poll();
+                            }
+                            const outs = meta.outputs || [];
+                            const files: File[] = [];
+                            for (const o of outs) {
+                                try {
+                                    const fRes = await fetch(`/api/comfy/file?runId=${encodeURIComponent(pendingRunId)}&name=${encodeURIComponent(o.filename)}`);
+                                    if (!fRes.ok) continue;
+                                    const blob = await fRes.blob();
+                                    const f = new File([blob], o.filename, { type: o.contentType || blob.type || "application/octet-stream", lastModified: Date.now() });
+                                    files.push(f);
+                                } catch { /* ignore */ }
+                            }
+                            try {
+                                window.localStorage.removeItem("vc:pendingRunId");
+                                window.localStorage.removeItem("vc:pendingRunAt");
+                            } catch { /* ignore */ }
+                            await onSetResults({ promptId: pendingRunId, outputs: files, status: "completed" });
+                        };
+                        await poll();
+                    }
+                }
+            } catch { /* ignore */ }
         };
         rehydrate();
         return () => {
             cancelled = true;
         };
-    }, []);
+    }, [onSetResults, setLoading]);
 
 
     function onSubmit(data: IViewComfyWorkflow) {

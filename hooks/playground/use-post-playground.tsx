@@ -329,7 +329,7 @@ const inferLocalComfy = async (params: IPlaygroundParams & { onSuccess: (params:
 
     const { viewComfy, workflow, viewcomfyEndpoint, onSuccess } = params;
 
-    const url = viewcomfyEndpoint ? "/api/viewcomfy" : "/api/comfy";
+    const url = viewcomfyEndpoint ? "/api/viewcomfy" : "/api/comfy/start";
 
     const formData = new FormData();
 
@@ -370,64 +370,52 @@ const inferLocalComfy = async (params: IPlaygroundParams & { onSuccess: (params:
         throw responseError;
     }
 
-    if (!response.body) {
-        throw new Error("No response body");
+    // Async run: expect { runId }
+    const { runId } = await response.json();
+    if (!runId) {
+        throw new Error("No runId returned");
     }
-
-    const reader = response.body.getReader();
-    let buffer: Uint8Array = new Uint8Array(0);
-    const output: File[] = [];
-    const separator = new TextEncoder().encode('--BLOB_SEPARATOR--');
-
-    while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        buffer = concatUint8Arrays(buffer, value);
-
-        let separatorIndex: number;
-        // biome-ignore lint/suspicious/noAssignInExpressions: <explanation>
-        while ((separatorIndex = findSubarray(buffer, separator)) !== -1) {
-            const outputPart = buffer.slice(0, separatorIndex);
-            // Skip the separator and the newline characters around it
-            const endOfSeparator = separatorIndex + separator.length + 2; // +2 for trailing \r\n
-            if (buffer[separatorIndex - 2] === 13 && buffer[separatorIndex - 1] === 10) { // leading \r\n
-                buffer = buffer.slice(endOfSeparator - 2);
-            } else {
-                buffer = buffer.slice(endOfSeparator);
-            }
-
-            // Find Content-Type header
-            const mimeEndIndex = findSubarray(outputPart, new TextEncoder().encode('\r\n\r\n'));
-            if (mimeEndIndex === -1) {
-                continue;
-            }
-
-            const mimeHeader = new TextDecoder().decode(outputPart.slice(0, mimeEndIndex));
-            const mimeType = mimeHeader.split(': ')[1] || 'application/octet-stream';
-
-            const afterMimeHeader = outputPart.slice(mimeEndIndex + 4);
-
-            // Find Content-Disposition header
-            const dispositionEndIndex = findSubarray(afterMimeHeader, new TextEncoder().encode('\r\n\r\n'));
-            if (dispositionEndIndex === -1) {
-                continue;
-            }
-
-            const dispositionHeader = new TextDecoder().decode(afterMimeHeader.slice(0, dispositionEndIndex));
-            const filenameMatch = /filename="([^"]+)"/.exec(dispositionHeader);
-            const filename = filenameMatch ? filenameMatch[1] : 'file';
-
-            const outputData = afterMimeHeader.slice(dispositionEndIndex + 4);
-
-            const file = new File([outputData], filename, { type: mimeType });
-            output.push(file);
+    try {
+        if (typeof window !== "undefined") {
+            window.localStorage.setItem("vc:pendingRunId", runId);
+            window.localStorage.setItem("vc:pendingRunAt", String(Date.now()));
         }
-    }
+    } catch { /* ignore */ }
 
-    if (output.length > 0) {
-        onSuccess({ promptId: uuidv4(), outputs: output });
-    } else {
-        onSuccess({ promptId: uuidv4(), outputs: [] });
-    }
+    // Poll status and fetch files
+    const outputs: File[] = [];
+    const poll = async (): Promise<void> => {
+        const statusRes = await fetch(`/api/comfy/status?runId=${encodeURIComponent(runId)}`);
+        if (!statusRes.ok) {
+            throw new Error(`Run status error: ${statusRes.status}`);
+        }
+        const meta = await statusRes.json() as { status: string; outputs?: Array<{ filename: string; contentType: string; size: number }>; error?: string };
+        if (meta.status === "error") {
+            throw new Error(meta.error || "Run failed");
+        }
+        if (meta.status !== "completed") {
+            await new Promise(r => setTimeout(r, 2000));
+            return poll();
+        }
+        const outs = meta.outputs || [];
+        for (const o of outs) {
+            try {
+                const fRes = await fetch(`/api/comfy/file?runId=${encodeURIComponent(runId)}&name=${encodeURIComponent(o.filename)}`);
+                if (!fRes.ok) continue;
+                const blob = await fRes.blob();
+                const f = new File([blob], o.filename, { type: o.contentType || blob.type || "application/octet-stream", lastModified: Date.now() });
+                outputs.push(f);
+            } catch {
+                // ignore single file failure
+            }
+        }
+    };
+    await poll();
+    try {
+        if (typeof window !== "undefined") {
+            window.localStorage.removeItem("vc:pendingRunId");
+            window.localStorage.removeItem("vc:pendingRunAt");
+        }
+    } catch { /* ignore */ }
+    onSuccess({ promptId: runId, outputs });
 }
