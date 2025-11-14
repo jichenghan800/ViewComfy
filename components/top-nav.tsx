@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton"
 import Image from "next/image";
 import { SignedIn, UserButton } from "@clerk/nextjs";
+import { useState, useEffect } from "react";
 
 export function TopNav() {
     const userManagementEnabled = process.env.NEXT_PUBLIC_USER_MANAGEMENT === "true";
@@ -17,6 +18,29 @@ export function TopNav() {
             setAppTitle(viewComfyState.appTitle);
         }
     }, [viewComfyState.appTitle]);
+
+    // Pending indicator from localStorage
+    const [hasPending, setHasPending] = useState<boolean>(false);
+    useEffect(() => {
+        const read = () => {
+            try {
+                if (typeof window !== "undefined") {
+                    const rid = window.localStorage.getItem("vc:pendingRunId");
+                    setHasPending(!!rid);
+                }
+            } catch { /* ignore */ }
+        };
+        read();
+        const onStorage = (e: StorageEvent) => {
+            if (e.key === "vc:pendingRunId") read();
+        };
+        window.addEventListener("storage", onStorage);
+        const t = setInterval(read, 1500);
+        return () => {
+            window.removeEventListener("storage", onStorage);
+            clearInterval(t);
+        };
+    }, []);
 
     return (
         <nav className="flex items-center justify-between px-4 py-2 bg-background border-b gap-2">
@@ -31,6 +55,27 @@ export function TopNav() {
                 </div>
             )}
             <div className="flex items-center gap-2">
+                {hasPending && (
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={async () => {
+                            try {
+                                if (typeof window !== "undefined") {
+                                    const rid = window.localStorage.getItem("vc:pendingRunId");
+                                    if (rid) {
+                                        await fetch(`/api/comfy/cancel?runId=${encodeURIComponent(rid)}`, { method: "POST" });
+                                    }
+                                    window.localStorage.removeItem("vc:pendingRunId");
+                                    window.localStorage.removeItem("vc:pendingRunAt");
+                                    setHasPending(false);
+                                }
+                            } catch { /* ignore */ }
+                        }}
+                    >
+                        Cancel
+                    </Button>
+                )}
                 <Button
                     variant="outline"
                     size="sm"
@@ -111,4 +156,3 @@ function ViewComfyIconButton({ appTitle, appImg }: { appTitle?: string, appImg?:
         </Button>
     )
 }
-
