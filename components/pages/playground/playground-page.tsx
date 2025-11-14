@@ -702,7 +702,23 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                             )}
                             <div className="flex-1 h-full p-4 flex overflow-y-auto">
                                 <div className="flex flex-col w-full h-full">
-                                    <Generating loading={loading} runningWorkflows={runningWorkflows} />
+                                    <Generating
+                                        loading={loading}
+                                        runningWorkflows={runningWorkflows}
+                                        onCancel={async () => {
+                                            try {
+                                                if (typeof window !== "undefined") {
+                                                    const rid = window.localStorage.getItem("vc:pendingRunId");
+                                                    if (rid) {
+                                                        await fetch(`/api/comfy/cancel?runId=${encodeURIComponent(rid)}`, { method: "POST" });
+                                                    }
+                                                    window.localStorage.removeItem("vc:pendingRunId");
+                                                    window.localStorage.removeItem("vc:pendingRunAt");
+                                                }
+                                            } catch { /* ignore */ }
+                                            setLoading(false);
+                                        }}
+                                    />
                                     {Object.entries(results).map(([promptId, generation], index, array) => (
                                         <div className="flex flex-col gap-4 w-full h-full" key={promptId}>
                                             <div className="flex flex-wrap w-full h-full gap-4 pt-4" key={promptId}>
@@ -1061,9 +1077,10 @@ function parseFileName(filename: string): string {
 const Generating = (props: {
     runningWorkflows: IWorkflowHistoryModel[],
     loading: boolean,
+    onCancel: () => Promise<void> | void,
 }) => {
     const { currentLog } = useSocket();
-    const { runningWorkflows, loading } = props;
+    const { runningWorkflows, loading, onCancel } = props;
 
     if (runningWorkflows.length > 0) {
         return runningWorkflows.map((w) => (
@@ -1089,6 +1106,11 @@ const Generating = (props: {
                             "Prompt Scheduled"
                         )}
                     </div>
+                    <div>
+                        <Button variant="outline" size="sm" onClick={() => onCancel()}>
+                            Cancel
+                        </Button>
+                    </div>
                 </div>
                 <hr className="w-full py-4 border-gray-300" />
             </div>)
@@ -1106,6 +1128,11 @@ const Generating = (props: {
                         </div>
                     </BlurFade>
                 </div>
+            </div>
+            <div>
+                <Button variant="outline" size="sm" onClick={() => onCancel()}>
+                    Cancel
+                </Button>
             </div>
             <hr className="w-full py-4 border-gray-300" />
         </div>)
