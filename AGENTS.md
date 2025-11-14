@@ -5,11 +5,11 @@
 - Source files are mostly `.tsx` (React) and `.ts` (models/services). File names use kebab-case; React components are PascalCase.
 
 ## Build, Test, and Development Commands
-- `npm run dev` – start dev server at http://localhost:3000. Tip: `./start-dev.sh` ensures Node 20.18 via nvm; background mode: `./start-dev-background.sh`, stop with `./stop-dev.sh`, check with `./status-dev.sh`.
+- `npm run dev` – start dev server at http://localhost:9188. Tip: `./start-dev.sh` ensures Node 20.18 via nvm; background mode: `./start-dev-background.sh`, stop with `./stop-dev.sh`, check with `./status-dev.sh`.
 - `npm run build` – Next.js production build. Run before PRs to catch type/compile issues.
 - `npm start` – serve the production build.
 - `npm run lint` – ESLint (Next.js config).
-- Docker: `docker build -t viewcomfy .` then `docker run -p 3000:3000 viewcomfy`.
+- Docker: `docker build -t viewcomfy .` then `docker run -p 9188:9188 viewcomfy`.
 
 ## Coding Style & Naming Conventions
 - TypeScript: `strict: true`; prefer explicit types for public APIs. Import via `@/*` path alias.

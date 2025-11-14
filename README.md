@@ -39,7 +39,7 @@ Install dependencies and start the dev server
 ```bash
 cd ViewComfy
 npm install
-npm run dev
+npm run dev  # Default: http://localhost:9188
 ```
 
 ### Detailed installation guide
@@ -156,7 +156,7 @@ docker build \
 Run docker image
 
 ```bash
-docker run -it --name viewcomfy-container -p 3000:3000 viewcomfy
+docker run -it --name viewcomfy-container -p 9188:9188 viewcomfy
 ```
 
 ## Tech

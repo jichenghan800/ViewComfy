@@ -77,7 +77,7 @@ jobs:
             NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY="<NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY>"
             NEXT_PUBLIC_USER_MANAGEMENT=false
             NEXT_PUBLIC_VIEW_MODE=false
-            NEXT_PUBLIC_API_URL="localhost:3000/api"
-            NEXT_PUBLIC_CLOUD_WS_URL="localhost:3000"
+            NEXT_PUBLIC_API_URL="localhost:9188/api"
+            NEXT_PUBLIC_CLOUD_WS_URL="localhost:9188"
           cache-from: type=gha
           cache-to: type=gha,mode=max

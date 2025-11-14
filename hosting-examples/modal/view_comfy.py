@@ -45,7 +45,7 @@ class ViewComfy:
             cmd = """
                 export NVM_DIR="$HOME/.nvm" && [ -s "$NVM_DIR/nvm.sh" ] && \\. "$NVM_DIR/nvm.sh" && nvm use 22 && \
                 cd /app && \
-                COMFYUI_API_URL="127.0.0.1" PORT=3000 npm run dev
+                COMFYUI_API_URL="127.0.0.1" PORT=9188 npm run dev
             """
             subprocess.Popen(
                 cmd,
@@ -56,6 +56,6 @@ class ViewComfy:
             print("error starting ViewComfy ", str(e))
             raise e
 
-    @modal.web_server(3000, startup_timeout=120)
+@modal.web_server(9188, startup_timeout=120)
     def view_comfy_web_server(self):
         pass
