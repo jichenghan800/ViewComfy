@@ -363,24 +363,23 @@ function BlobPreview({
                 <DialogTrigger asChild>
                     <div key={previewBlob.id + "blob-preview-trigger"}>
                         {previewBlob.contentType.startsWith("image/") && previewBlob.contentType !== "image/vnd.adobe.photoshop" && (
-                            <NextImage
-                                src={previewBlob.filepath}
-                                alt={"Output image"}
-                                unoptimized
-                                width={140}
-                                height={140}
-                                className="rounded-md transition-all hover:scale-105 hover:cursor-pointer"
-                            />
+                            <div className="w-[140px] h-[140px] relative bg-muted rounded-md overflow-hidden">
+                                <img
+                                    src={previewBlob.filepath}
+                                    alt={"Output image"}
+                                    className="w-full h-full object-contain transition-all hover:scale-105 hover:cursor-pointer"
+                                />
+                            </div>
                         )}
                         {previewBlob.contentType.startsWith("video/") && (
-                            <video
-                                key={previewBlob.id}
-                                className="object-contain rounded-md hover:cursor-pointer transition-all hover:scale-105"
-                                width={100}
-                                height={100}
-                            >
-                                <source src={previewBlob.filepath} />
-                            </video>
+                            <div className="w-[140px] h-[140px] relative bg-muted rounded-md overflow-hidden">
+                                <video
+                                    key={previewBlob.id}
+                                    className="w-full h-full object-contain rounded-md hover:cursor-pointer transition-all hover:scale-105"
+                                >
+                                    <source src={previewBlob.filepath} />
+                                </video>
+                            </div>
                         )}
                         {previewBlob.contentType.startsWith("audio/") && (
                             <Button variant="outline">

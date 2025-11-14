@@ -707,7 +707,7 @@ export function ImageDialog({ output, showOutputFileName }: { output: { file: Fi
                     key={output.url}
                     src={output.url}
                     alt={`${output.url}`}
-                    className={cn("w-full h-64 object-cover rounded-md transition-all hover:scale-105 hover:cursor-pointer")}
+                    className={cn("w-full max-h-64 h-auto object-contain rounded-md transition-all hover:scale-105 hover:cursor-pointer")}
                 />
             </DialogTrigger>
             {showOutputFileName && parseFileName(output.file instanceof S3FilesData ? output.file.filename : output.file.name)}
@@ -763,7 +763,7 @@ export function VideoDialog({ output }: { output: IOutput }) {
             <DialogTrigger asChild>
                 <video
                     key={output.url}
-                    className="w-full h-64 object-cover rounded-md hover:cursor-pointer"
+                    className="w-full max-h-64 h-auto object-contain rounded-md hover:cursor-pointer"
                     controls
                 >
                     <source src={output.url} />
