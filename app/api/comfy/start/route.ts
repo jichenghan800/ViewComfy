@@ -2,7 +2,6 @@ import { type NextRequest, NextResponse } from "next/server";
 import path from "node:path";
 import fs from "node:fs/promises";
 import crypto from "node:crypto";
-import { ComfyUIService } from "@/app/services/comfyui-service";
 import { ComfyUIAPIService } from "@/app/services/comfyui-api-service";
 import type { IViewComfy } from "@/app/interfaces/comfy-input";
 import { ComfyWorkflow } from "@/app/models/comfy-workflow";
@@ -68,7 +67,6 @@ export async function POST(request: NextRequest) {
     try {
       // Prepare comfy service and workflow
       // Prepare workflow JSON
-      const comfySvc = new ComfyUIService();
       let wf = workflow;
       if (!wf) {
         // Read from local view_comfy.json and extract workflowApiJSON
@@ -132,7 +130,7 @@ export async function POST(request: NextRequest) {
             }
           } else if (file && typeof file === "object") {
             // Expect Comfy output dict: {filename, type, subfolder}
-            nodeFile = await apiSvc.getOutputFiles({ file });
+            nodeFile = await apiSvc.getOutputFiles({ file: file as { [key: string]: string } });
           }
           if (!nodeFile) {
             continue;

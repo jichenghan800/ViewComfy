@@ -1,29 +1,25 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 
-import {
-    clerkMiddleware,
-    createRouteMatcher,
-} from "@clerk/nextjs/server";
-
-const isPublicRoute = createRouteMatcher(["/login(.*)"]);
-
-export default clerkMiddleware(async (auth, request) => {
-    // Check if user management is enabled
+export default async function middleware(request: NextRequest) {
     const userManagementEnabled = process.env.NEXT_PUBLIC_USER_MANAGEMENT === "true";
-
     if (!userManagementEnabled) {
-        // If user management is disabled, allow all requests
+        // No user management: no-op middleware
         return NextResponse.next();
     }
-
-    const { userId, redirectToSignIn } = await auth();
-
-    if (!userId && !isPublicRoute(request)) {
-        // Add custom logic to run before redirecting
-
-        return redirectToSignIn();
-    }
-});
+    // Dynamically import Clerk only when needed to avoid requiring keys in disabled mode
+    const { clerkMiddleware, createRouteMatcher } = await import("@clerk/nextjs/server");
+    const isPublicRoute = createRouteMatcher(["/login(.*)"]);
+    const handler = clerkMiddleware(async (auth, req) => {
+        const { userId, redirectToSignIn } = await auth();
+        if (!userId && !isPublicRoute(req)) {
+            return redirectToSignIn();
+        }
+        return NextResponse.next();
+    });
+    // Call the generated middleware
+    // @ts-expect-error Clerk types expect NextFetchEvent but it's optional here
+    return handler(request);
+}
 
 export const config = {
     matcher: [

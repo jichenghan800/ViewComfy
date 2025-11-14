@@ -40,12 +40,12 @@ export class ComfyWorkflow {
           if (path[path.length - 1] === "viewcomfymask") {
             await this.uploadMaskToComfy({
               comfyUIService,
-              maskFile: input.value,
+              maskFile: input.value as unknown as File,
               maskKeyParam: input.key,
               viewComfy,
             })
           } else {
-            const filePath = await this.createFileFromInput(input.value);
+            const filePath = await this.createFileFromInput(input.value as unknown as File);
             obj[path[path.length - 1]] = filePath;
           }
         } else {
