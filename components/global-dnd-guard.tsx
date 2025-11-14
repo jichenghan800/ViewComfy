@@ -11,24 +11,13 @@ import { useEffect } from "react";
 export default function GlobalDndGuard() {
   useEffect(() => {
     const onDragOver = (e: DragEvent) => {
-      try {
-        const types = Array.from(e.dataTransfer?.types || []);
-        if (types.includes("Files")) {
-          e.preventDefault(); // prevent default navigation
-        }
-      } catch {
-        // ignore
-      }
+      // Prevent default browser behavior for any dragover to avoid navigation/replace
+      e.preventDefault();
     };
     const onDrop = (e: DragEvent) => {
-      try {
-        if ((e.dataTransfer?.files?.length || 0) > 0) {
-          e.preventDefault(); // prevent default navigation
-          // do not stopPropagation, allow dropzones to handle the event
-        }
-      } catch {
-        // ignore
-      }
+      // Prevent default browser navigation on any drop (files, links, text)
+      e.preventDefault();
+      // Do NOT stopPropagation so inner dropzones still receive the drop event
     };
     window.addEventListener("dragover", onDragOver, { capture: true });
     window.addEventListener("drop", onDrop, { capture: true });
@@ -43,4 +32,3 @@ export default function GlobalDndGuard() {
   }, []);
   return null;
 }
-
