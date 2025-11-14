@@ -384,29 +384,28 @@ const inferLocalComfy = async (params: IPlaygroundParams & { onSuccess: (params:
 
     // Poll status and fetch files
     const outputs: File[] = [];
-    let attempts = 0;
-    const maxAttempts = 60; // ~2 minutes
     const poll = async (): Promise<void> => {
         const statusRes = await fetch(`/api/comfy/status?runId=${encodeURIComponent(runId)}`);
         if (!statusRes.ok) {
-            if (statusRes.status === 404) {
-                throw new Error("Run not found (might be cleaned up or never started)");
-            }
-            attempts++;
-            if (attempts >= maxAttempts) {
-                throw new Error(`Run status timeout (${statusRes.status})`);
-            }
-            await new Promise(r => setTimeout(r, 2000));
-            return poll();
+            // If run not found, stop
+            throw new Error(`Run status error: ${statusRes.status}`);
         }
-        const meta = await statusRes.json() as { status: string; outputs?: Array<{ filename: string; contentType: string; size: number }>; error?: string };
+        const meta = await statusRes.json() as {
+            status: string;
+            outputs?: Array<{ filename: string; contentType: string; size: number }>;
+            error?: string;
+            comfy?: { reachable: boolean; queue: number; running: number };
+        };
         if (meta.status === "error") {
             throw new Error(meta.error || "Run failed");
         }
         if (meta.status !== "completed") {
-            attempts++;
-            if (attempts >= maxAttempts) {
-                throw new Error("Run status timeout");
+            // Decision: keep waiting if Comfy reachable OR there are tasks pending/running.
+            // Exit only if Comfy unreachable AND there are no tasks in queue/running.
+            const reachable = !!meta.comfy?.reachable;
+            const hasTasks = ((meta.comfy?.queue || 0) + (meta.comfy?.running || 0)) > 0;
+            if (!reachable && !hasTasks) {
+                throw new Error("No tasks pending and ComfyUI unreachable");
             }
             await new Promise(r => setTimeout(r, 2000));
             return poll();

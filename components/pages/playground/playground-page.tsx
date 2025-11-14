@@ -362,13 +362,10 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                     if (pendingRunId && (now - pendingAt) <= maxStaleMs) {
                         setLoading(true);
                         // Poll status and fetch files, then onSetResults
-                        let attempts = 0;
-                        const maxAttempts = 60; // ~2 minutes (60 * 2s)
                         const poll = async (): Promise<void> => {
                             const res = await fetch(`/api/comfy/status?runId=${encodeURIComponent(pendingRunId)}`);
                             if (!res.ok) {
-                                attempts++;
-                                if (res.status === 404 || attempts >= maxAttempts) {
+                                if (res.status === 404) {
                                     // Run likely cleaned up or never existed; stop waiting
                                     try {
                                         window.localStorage.removeItem("vc:pendingRunId");
@@ -380,15 +377,21 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                                 await new Promise(r => setTimeout(r, 2000));
                                 return poll();
                             }
-                            const meta = await res.json() as { status: string; outputs?: Array<{ filename: string; contentType: string; size: number }>; error?: string };
+                            const meta = await res.json() as {
+                                status: string;
+                                outputs?: Array<{ filename: string; contentType: string; size: number }>;
+                                error?: string;
+                                comfy?: { reachable: boolean; queue: number; running: number };
+                            };
                             if (meta.status === "error") {
                                 setLoading(false);
                                 return;
                             }
                             if (meta.status !== "completed") {
-                                attempts++;
-                                if (attempts >= maxAttempts) {
-                                    // Timeout waiting; clear pending and stop
+                                const reachable = !!meta.comfy?.reachable;
+                                const hasTasks = ((meta.comfy?.queue || 0) + (meta.comfy?.running || 0)) > 0;
+                                // Keep waiting if Comfy reachable OR tasks present; exit only if both false
+                                if (!reachable && !hasTasks) {
                                     try {
                                         window.localStorage.removeItem("vc:pendingRunId");
                                         window.localStorage.removeItem("vc:pendingRunAt");
