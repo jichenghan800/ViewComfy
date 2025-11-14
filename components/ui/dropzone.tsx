@@ -45,6 +45,20 @@ export function Dropzone({
         }
     };
 
+    // Build proper accept attribute string from extensions like ['.json', 'png']
+    const buildAccept = (exts?: string[]) => {
+        if (!exts || exts.length === 0) return undefined;
+        const normalized = exts.map(e => {
+            const s = e.trim();
+            if (!s) return "";
+            // If it's a MIME type, pass through (e.g., image/*)
+            if (s.includes("/")) return s;
+            // Ensure leading dot for file extensions
+            return s.startsWith(".") ? s.toLowerCase() : `.${s.toLowerCase()}`;
+        }).filter(Boolean);
+        return normalized.join(",");
+    };
+
     // Function to handle processing of uploaded files
     const handleFiles = (files: FileList) => {
         if (files.length > 1) {
@@ -54,7 +68,17 @@ export function Dropzone({
         const uploadedFile = files[0];
 
         // Check file extension
-        if (fileExtensions && !fileExtensions.some(fileExtension => uploadedFile.name.endsWith(fileExtension))) {
+        if (fileExtensions && !fileExtensions.some(fileExtension => {
+            const ext = fileExtension.trim().toLowerCase();
+            const name = uploadedFile.name.toLowerCase();
+            if (!ext) return false;
+            if (ext.includes("/")) {
+                // MIME pattern, do a startsWith check on type
+                return uploadedFile.type.toLowerCase().startsWith(ext.split("/")[0] + "/");
+            }
+            const withDot = ext.startsWith(".") ? ext : `.${ext}`;
+            return name.endsWith(withDot);
+        })) {
             // if (fileExtensions && !uploadedFile.name.endsWith(`${fileExtension}`)) {
             setError(`Invalid file type. Expected: ${fileExtensions.join(', ')}`);
             return;
@@ -100,7 +124,7 @@ export function Dropzone({
                     <input
                         ref={fileInputRef}
                         type="file"
-                        accept={`${fileExtensions}`}
+                        accept={buildAccept(fileExtensions)}
                         onChange={handleFileInputChange}
                         className="hidden"
                         multiple={false}
