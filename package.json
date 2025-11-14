@@ -3,10 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "cross-env NODE_OPTIONS='--inspect' next dev",
+    "dev": "cross-env NODE_OPTIONS='--inspect --inspect-port=0' next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "clean": "rimraf .next .dev-server.pid dev-server.log || rm -rf .next .dev-server.pid dev-server.log || true"
   },
   "dependencies": {
     "@clerk/nextjs": "^6.9.6",
@@ -71,6 +72,7 @@
     "eslint-config-next": "^14.2.23",
     "postcss": "^8",
     "tailwindcss": "^3.4.1",
-    "typescript": "^5"
+    "typescript": "^5",
+    "rimraf": "^5.0.5"
   }
 }

@@ -52,6 +52,10 @@ import {
 } from "react-zoom-pan-pinch";
 import { IWorkflowHistoryModel, IWorkflowResult } from "@/app/interfaces/workflow-history";
 import { useWorkflowData } from "@/app/providers/workflows-data-provider";
+import { saveResult, loadAllResults, PersistedResult, clearAll } from "@/app/helpers/results-persist";
+import { SettingsService } from "@/app/services/settings-service";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 
 
 export interface IOutput {
@@ -72,6 +76,7 @@ interface IResults {
 
 
 const apiErrorHandler = new ApiErrorHandler();
+const settingsService = new SettingsService();
 
 // Dynamically import the user content wrapper
 const UserContentWrapper = dynamic(
@@ -112,6 +117,34 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
     const [showOutputFileName, setShowOutputFileName] = useState(false);
     const [permission, setPermission] = useState<"default" | "granted" | "denied">("default");
     const [isRequesting, setIsRequesting] = useState(false);
+    const [settingsOpen, setSettingsOpen] = useState(false);
+    const [autoDownload, setAutoDownload] = useState<boolean>(false);
+
+    // Initialize auto-download from localStorage or env default
+    useEffect(() => {
+        try {
+            const saved = typeof window !== "undefined" ? window.localStorage.getItem("vc:autoDownload") : null;
+            if (saved !== null) {
+                setAutoDownload(saved === "true");
+            } else {
+                setAutoDownload(settingsService.isAutoDownloadOnSuccess());
+            }
+        } catch {
+            setAutoDownload(settingsService.isAutoDownloadOnSuccess());
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    // Persist user setting
+    useEffect(() => {
+        try {
+            if (typeof window !== "undefined") {
+                window.localStorage.setItem("vc:autoDownload", String(autoDownload));
+            }
+        } catch {
+            // ignore
+        }
+    }, [autoDownload]);
     const isNotificationAvailable = 'Notification' in window
 
     const requestPermission = useCallback(async () => {
@@ -222,7 +255,56 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
         });
         setLoading(false);
         await sendNotification();
-    }, [setLoading, sendNotification]);
+
+        // Persist to IndexedDB so refresh won't lose outputs.
+        try {
+            const itemsForPersist = await Promise.all(resultOutputs.map(async (o) => {
+                if (o.file instanceof S3FilesData) {
+                    try {
+                        const resp = await fetch(o.url, { mode: "cors" });
+                        const blob = await resp.blob();
+                        const filename = o.file.filename || (o.url.split("/").pop() || "output");
+                        return { filename, contentType: blob.type || o.file.contentType, blob };
+                    } catch {
+                        // If fetch fails (CORS/expired), skip persisting this item
+                        return null;
+                    }
+                } else {
+                    const f = o.file as File;
+                    return { filename: f.name || "output", contentType: f.type || "application/octet-stream", blob: f };
+                }
+            }));
+            const filtered = itemsForPersist.filter(Boolean) as { filename: string; contentType: string; blob: Blob }[];
+            if (filtered.length > 0) {
+                const record: PersistedResult = {
+                    promptId,
+                    createdAt: Date.now(),
+                    status,
+                    errorData,
+                    items: filtered
+                };
+                await saveResult(record);
+            }
+        } catch (e) {
+            // best-effort persistence; ignore failures
+            console.error("Persist outputs failed:", e);
+        }
+
+        // Optional: auto-download on success if enabled
+        if (autoDownload && resultOutputs.length > 0) {
+            for (const o of resultOutputs) {
+                const link = document.createElement('a');
+                link.href = o.url;
+                const name = o.file instanceof S3FilesData
+                    ? (o.file.filename || o.url.split('/').pop() || "output")
+                    : ((o.file as File).name || "output");
+                link.download = name;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }
+        }
+    }, [setLoading, sendNotification, autoDownload]);
 
     useEffect(() => {
         if (workflowsCompleted.length === 0) {
@@ -237,6 +319,43 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
         addWorkflows();
 
     }, [workflowsCompleted, onSetResults]);
+
+    // Rehydrate from IndexedDB on load (no auto-download)
+    useEffect(() => {
+        let cancelled = false;
+        const rehydrate = async () => {
+            try {
+                const persisted = await loadAllResults();
+                if (cancelled) return;
+                const restored: IResults = {};
+                for (const r of persisted) {
+                    const outputs: { file: File, url: string }[] = [];
+                    for (const it of r.items) {
+                        const f = new File([it.blob], it.filename, { type: it.contentType, lastModified: Date.now() });
+                        const url = URL.createObjectURL(f);
+                        outputs.push({ file: f, url });
+                    }
+                    if (outputs.length > 0) {
+                        restored[r.promptId] = {
+                            status: r.status,
+                            outputs,
+                            errorData: r.errorData
+                        };
+                    }
+                }
+                if (Object.keys(restored).length > 0) {
+                    setResults((prev) => ({ ...restored, ...prev }));
+                }
+            } catch (e) {
+                // ignore rehydrate failures
+                console.error("Rehydrate failed:", e);
+            }
+        };
+        rehydrate();
+        return () => {
+            cancelled = true;
+        };
+    }, []);
 
 
     function onSubmit(data: IViewComfyWorkflow) {
@@ -340,6 +459,50 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                         <ComparisonButton />
                         <ComparisonDialog />
 
+                        <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
+                            <DialogTrigger asChild>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="gap-1.5 text-sm"
+                                >
+                                    <Settings className="h-4 w-4" />
+                                    Downloads
+                                </Button>
+                            </DialogTrigger>
+                            <DialogContent className="max-w-md">
+                                <div className="flex flex-col gap-4">
+                                    <div className="flex items-center gap-3">
+                                        <Checkbox
+                                            id="auto-download"
+                                            checked={autoDownload}
+                                            onCheckedChange={(v) => setAutoDownload(!!v)}
+                                        />
+                                        <Label htmlFor="auto-download">Auto-download results on success</Label>
+                                    </div>
+                                    <div className="flex items-center gap-3">
+                                        <Button
+                                            variant="outline"
+                                            onClick={async () => {
+                                                // Revoke in-memory object URLs and clear state + IndexedDB
+                                                for (const generation of Object.values(results)) {
+                                                    for (const output of generation.outputs) {
+                                                        try { URL.revokeObjectURL(output.url); } catch { /* ignore */ }
+                                                    }
+                                                }
+                                                setResults({});
+                                                try { await clearAll(); } catch { /* ignore */ }
+                                                setSettingsOpen(false);
+                                            }}
+                                        >
+                                            Clear History
+                                        </Button>
+                                        <span className="text-xs text-muted-foreground">Remove locally stored outputs</span>
+                                    </div>
+                                </div>
+                            </DialogContent>
+                        </Dialog>
+
                         <Button
                             variant="outline"
                             size="sm"
@@ -361,6 +524,31 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                         </DrawerTrigger>
                         <DrawerContent className="max-h-[80vh] gap-4 px-4 h-full">
                             <PlaygroundForm viewComfyJSON={viewComfyState.currentViewComfy?.viewComfyJSON} onSubmit={onSubmit} loading={loading} />
+                            <div className="mt-4 border-t pt-4">
+                                <div className="text-sm font-medium mb-2">Downloads & History</div>
+                                <div className="flex items-center gap-3 mb-3">
+                                    <Checkbox
+                                        id="auto-download-mobile"
+                                        checked={autoDownload}
+                                        onCheckedChange={(v) => setAutoDownload(!!v)}
+                                    />
+                                    <Label htmlFor="auto-download-mobile">Auto-download results on success</Label>
+                                </div>
+                                <Button
+                                    variant="outline"
+                                    onClick={async () => {
+                                        for (const generation of Object.values(results)) {
+                                            for (const output of generation.outputs) {
+                                                try { URL.revokeObjectURL(output.url); } catch { /* ignore */ }
+                                            }
+                                        }
+                                        setResults({});
+                                        try { await clearAll(); } catch { /* ignore */ }
+                                    }}
+                                >
+                                    Clear History
+                                </Button>
+                            </div>
                         </DrawerContent>
                     </Drawer>
                 </div>
@@ -578,7 +766,6 @@ export function VideoDialog({ output }: { output: IOutput }) {
                     className="w-full h-64 object-cover rounded-md hover:cursor-pointer"
                     controls
                 >
-                    <track default kind="captions" srcLang="en" src="SUBTITLE_PATH" />
                     <source src={output.url} />
                 </video>
             </DialogTrigger>
@@ -588,7 +775,6 @@ export function VideoDialog({ output }: { output: IOutput }) {
                     className="max-h-[85vh] w-auto object-contain rounded-md"
                     controls
                 >
-                    <track default kind="captions" srcLang="en" src="SUBTITLE_PATH" />
                     <source src={output.url} />
                 </video>
             </DialogContent>

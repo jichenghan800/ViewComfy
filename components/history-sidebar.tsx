@@ -379,12 +379,6 @@ function BlobPreview({
                                 width={100}
                                 height={100}
                             >
-                                <track
-                                    default
-                                    kind="captions"
-                                    srcLang="en"
-                                    src="SUBTITLE_PATH"
-                                />
                                 <source src={previewBlob.filepath} />
                             </video>
                         )}
@@ -448,12 +442,6 @@ function BlobPreview({
                                     className="max-h-[85vh] w-auto object-contain rounded-md"
                                     controls
                                 >
-                                    <track
-                                        default
-                                        kind="captions"
-                                        srcLang="en"
-                                        src="SUBTITLE_PATH"
-                                    />
                                     <source src={outputs[blobIndex].filepath} />
                                 </video>
                             )}
@@ -578,12 +566,6 @@ export function VideoDialog({ blob }: { blob: IWorkflowHistoryFileModel }) {
                     width={100}
                     height={100}
                 >
-                    <track
-                        default
-                        kind="captions"
-                        srcLang="en"
-                        src="SUBTITLE_PATH"
-                    />
                     <source src={blob.filepath} />
                 </video>
             </DialogTrigger>
@@ -593,12 +575,6 @@ export function VideoDialog({ blob }: { blob: IWorkflowHistoryFileModel }) {
                     className="max-h-[85vh] w-auto object-contain rounded-md"
                     controls
                 >
-                    <track
-                        default
-                        kind="captions"
-                        srcLang="en"
-                        src="SUBTITLE_PATH"
-                    />
                     <source src={blob.filepath} />
                 </video>
             </DialogContent>

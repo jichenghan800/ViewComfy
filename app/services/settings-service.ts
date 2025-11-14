@@ -39,4 +39,8 @@ export class SettingsService {
         }
         return false;
     }
+
+    public isAutoDownloadOnSuccess(): boolean {
+        return process.env.NEXT_PUBLIC_AUTO_DOWNLOAD_ON_SUCCESS === "true";
+    }
 }
