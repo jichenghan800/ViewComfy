@@ -71,6 +71,21 @@ export default function ViewComfyPage() {
         }
     }, [wasRestoredFromPersistence, viewComfyState.viewComfys.length, setWasRestoredFromPersistence]); // Depend on restoration flag
 
+    // Prevent browser from navigating when dropping files outside the dropzone
+    useEffect(() => {
+        const preventDefault = (e: DragEvent) => {
+            if (e.dataTransfer && Array.from(e.dataTransfer.types).includes("Files")) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+        };
+        window.addEventListener("dragover", preventDefault);
+        window.addEventListener("drop", preventDefault);
+        return () => {
+            window.removeEventListener("dragover", preventDefault);
+            window.removeEventListener("drop", preventDefault);
+        };
+    }, []);
 
     useEffect(() => {
         if (file) {

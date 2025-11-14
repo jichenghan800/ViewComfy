@@ -1,5 +1,5 @@
 .custom-dropzone {
-    height: 100px;
+    min-height: 200px;
     padding: 0.5rem;
     display: flex;
     align-items: center;
@@ -7,7 +7,7 @@
 }
 
 .form-dropzone {
-    height: 20px;
+    min-height: 56px;
     padding: 0.5rem;
     display: flex;
     align-items: center;
