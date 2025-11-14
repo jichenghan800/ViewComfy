@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { ClerkProvider } from "@clerk/nextjs";
 import { ThemeProvider } from "@/components/theme-provider";
+import GlobalDndGuard from "@/components/global-dnd-guard";
 
 const metadata: Metadata = {
   title: "ViewComfy",
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       enableSystem
       disableTransitionOnChange
     >
+      <GlobalDndGuard />
       {children}
     </ThemeProvider>
   );
