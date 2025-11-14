@@ -358,9 +358,21 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                     if (pendingRunId) {
                         setLoading(true);
                         // Poll status and fetch files, then onSetResults
+                        let attempts = 0;
+                        const maxAttempts = 60; // ~2 minutes (60 * 2s)
                         const poll = async (): Promise<void> => {
                             const res = await fetch(`/api/comfy/status?runId=${encodeURIComponent(pendingRunId)}`);
                             if (!res.ok) {
+                                attempts++;
+                                if (res.status === 404 || attempts >= maxAttempts) {
+                                    // Run likely cleaned up or never existed; stop waiting
+                                    try {
+                                        window.localStorage.removeItem("vc:pendingRunId");
+                                        window.localStorage.removeItem("vc:pendingRunAt");
+                                    } catch { /* ignore */ }
+                                    setLoading(false);
+                                    return;
+                                }
                                 await new Promise(r => setTimeout(r, 2000));
                                 return poll();
                             }
@@ -370,6 +382,16 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                                 return;
                             }
                             if (meta.status !== "completed") {
+                                attempts++;
+                                if (attempts >= maxAttempts) {
+                                    // Timeout waiting; clear pending and stop
+                                    try {
+                                        window.localStorage.removeItem("vc:pendingRunId");
+                                        window.localStorage.removeItem("vc:pendingRunAt");
+                                    } catch { /* ignore */ }
+                                    setLoading(false);
+                                    return;
+                                }
                                 await new Promise(r => setTimeout(r, 2000));
                                 return poll();
                             }
@@ -389,6 +411,7 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                                 window.localStorage.removeItem("vc:pendingRunAt");
                             } catch { /* ignore */ }
                             await onSetResults({ promptId: pendingRunId, outputs: files, status: "completed" });
+                            setLoading(false);
                         };
                         await poll();
                     }

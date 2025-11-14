@@ -384,16 +384,30 @@ const inferLocalComfy = async (params: IPlaygroundParams & { onSuccess: (params:
 
     // Poll status and fetch files
     const outputs: File[] = [];
+    let attempts = 0;
+    const maxAttempts = 60; // ~2 minutes
     const poll = async (): Promise<void> => {
         const statusRes = await fetch(`/api/comfy/status?runId=${encodeURIComponent(runId)}`);
         if (!statusRes.ok) {
-            throw new Error(`Run status error: ${statusRes.status}`);
+            if (statusRes.status === 404) {
+                throw new Error("Run not found (might be cleaned up or never started)");
+            }
+            attempts++;
+            if (attempts >= maxAttempts) {
+                throw new Error(`Run status timeout (${statusRes.status})`);
+            }
+            await new Promise(r => setTimeout(r, 2000));
+            return poll();
         }
         const meta = await statusRes.json() as { status: string; outputs?: Array<{ filename: string; contentType: string; size: number }>; error?: string };
         if (meta.status === "error") {
             throw new Error(meta.error || "Run failed");
         }
         if (meta.status !== "completed") {
+            attempts++;
+            if (attempts >= maxAttempts) {
+                throw new Error("Run status timeout");
+            }
             await new Promise(r => setTimeout(r, 2000));
             return poll();
         }

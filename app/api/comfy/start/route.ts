@@ -64,7 +64,15 @@ export async function POST(request: NextRequest) {
       const next = { ...current, ...m };
       await fs.writeFile(metaPath, JSON.stringify(next, null, 2), "utf8");
     };
+    let timer: NodeJS.Timeout | undefined;
     try {
+      // Timeout guard to avoid stuck "running"
+      const timeoutMs = Number(process.env.COMFY_RUN_TIMEOUT_MS || 300000);
+      timer = setTimeout(async () => {
+        try {
+          await updateMeta({ status: "error", error: "timeout" });
+        } catch { /* ignore */ }
+      }, timeoutMs);
       // Prepare comfy service and workflow
       // Prepare workflow JSON
       let wf = workflow;
@@ -151,9 +159,11 @@ export async function POST(request: NextRequest) {
         }
       }
       await updateMeta({ status: "completed", outputs: savedOutputs });
+      if (timer) clearTimeout(timer);
     } catch (e: unknown) {
       // eslint-disable-next-line no-console
       console.error("Async run error:", e);
+      if (timer) clearTimeout(timer);
       await fs.writeFile(
         metaPath,
         JSON.stringify(
