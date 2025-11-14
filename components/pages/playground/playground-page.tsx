@@ -694,10 +694,53 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                                 </>
                             )}
                             {(Object.keys(results).length > 0) && (
-                                <div className="absolute right-3 top-3 flex gap-2">
-                                    <Badge variant="outline">
-                                        Output
-                                    </Badge>
+                                <div className="absolute right-3 top-3 flex gap-2 items-center">
+                                    <Badge variant="outline">Output</Badge>
+                                    {(loading || runningWorkflows.length > 0) && (
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={async () => {
+                                                try {
+                                                    if (typeof window !== "undefined") {
+                                                        const rid = window.localStorage.getItem("vc:pendingRunId");
+                                                        if (rid) {
+                                                            await fetch(`/api/comfy/cancel?runId=${encodeURIComponent(rid)}`, { method: "POST" });
+                                                        }
+                                                        window.localStorage.removeItem("vc:pendingRunId");
+                                                        window.localStorage.removeItem("vc:pendingRunAt");
+                                                    }
+                                                } catch { /* ignore */ }
+                                                setLoading(false);
+                                            }}
+                                        >
+                                            Cancel
+                                        </Button>
+                                    )}
+                                </div>
+                            )}
+                            {(Object.keys(results).length === 0 && (loading || runningWorkflows.length > 0)) && (
+                                <div className="absolute right-3 top-3 flex gap-2 items-center">
+                                    <Badge variant="outline">Generating</Badge>
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={async () => {
+                                            try {
+                                                if (typeof window !== "undefined") {
+                                                    const rid = window.localStorage.getItem("vc:pendingRunId");
+                                                    if (rid) {
+                                                        await fetch(`/api/comfy/cancel?runId=${encodeURIComponent(rid)}`, { method: "POST" });
+                                                    }
+                                                    window.localStorage.removeItem("vc:pendingRunId");
+                                                    window.localStorage.removeItem("vc:pendingRunAt");
+                                                }
+                                            } catch { /* ignore */ }
+                                            setLoading(false);
+                                        }}
+                                    >
+                                        Cancel
+                                    </Button>
                                 </div>
                             )}
                             <div className="flex-1 h-full p-4 flex overflow-y-auto">
