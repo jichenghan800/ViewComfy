@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton"
 import Image from "next/image";
 import { SignedIn, UserButton } from "@clerk/nextjs";
-import { useState, useEffect } from "react";
 
 export function TopNav() {
     const userManagementEnabled = process.env.NEXT_PUBLIC_USER_MANAGEMENT === "true";
