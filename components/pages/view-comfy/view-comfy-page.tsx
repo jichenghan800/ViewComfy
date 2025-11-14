@@ -71,19 +71,35 @@ export default function ViewComfyPage() {
         }
     }, [wasRestoredFromPersistence, viewComfyState.viewComfys.length, setWasRestoredFromPersistence]); // Depend on restoration flag
 
-    // Prevent browser from navigating when dropping files outside the dropzone
+    // Prevent browser default navigation on file drop anywhere,
+    // and accept any *.json by piping to local setFile
     useEffect(() => {
-        const preventDefault = (e: DragEvent) => {
-            if (e.dataTransfer && Array.from(e.dataTransfer.types).includes("Files")) {
+        const onDragOver = (e: DragEvent) => {
+            if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes("Files")) {
                 e.preventDefault();
                 e.stopPropagation();
             }
         };
-        window.addEventListener("dragover", preventDefault);
-        window.addEventListener("drop", preventDefault);
+        const onDrop = (e: DragEvent) => {
+            if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                e.preventDefault();
+                e.stopPropagation();
+                const f = e.dataTransfer.files[0];
+                // Accept any JSON workflow file, ignore specific file names
+                if (f && (f.type === "application/json" || f.name.toLowerCase().endsWith(".json"))) {
+                    setFile(f);
+                }
+            }
+        };
+        window.addEventListener("dragover", onDragOver, { capture: true });
+        window.addEventListener("drop", onDrop, { capture: true });
+        document.addEventListener("dragover", onDragOver, { capture: true });
+        document.addEventListener("drop", onDrop, { capture: true });
         return () => {
-            window.removeEventListener("dragover", preventDefault);
-            window.removeEventListener("drop", preventDefault);
+            window.removeEventListener("dragover", onDragOver, { capture: true } as EventListenerOptions);
+            window.removeEventListener("drop", onDrop, { capture: true } as EventListenerOptions);
+            document.removeEventListener("dragover", onDragOver, { capture: true } as EventListenerOptions);
+            document.removeEventListener("drop", onDrop, { capture: true } as EventListenerOptions);
         };
     }, []);
 
