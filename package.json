@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "cross-env NODE_OPTIONS='--inspect --inspect-port=0' next dev",
+    "dev": "cross-env NODE_OPTIONS='--inspect --inspect-port=0' next dev -p 9188 -H 0.0.0.0",
     "build": "next build",
-    "start": "next start",
+    "start": "next start -p 9188 -H 0.0.0.0",
     "lint": "next lint",
     "clean": "rimraf .next .dev-server.pid dev-server.log || rm -rf .next .dev-server.pid dev-server.log || true"
   },
