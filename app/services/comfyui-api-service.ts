@@ -154,21 +154,32 @@ export class ComfyUIAPIService {
         }
     }
 
-    public async queuePrompt(workflow: object) {
+    public async queuePrompt(workflow: object, opts?: { onPromptId?: (promptId: string) => void | Promise<void> }) {
         const data = {
             "prompt": workflow,
             "client_id": this.clientId,
         }
         try {
-            const response = await fetch(`${this.getUrl("http")}/prompt`, {
-                method: 'POST',
-                body: JSON.stringify(data),
-                headers: {
-                    "Content-Type": "application/json",
-                },
-            });
-            if (!response.ok) {
+            // Some ComfyUI builds can reject a prompt if the same client_id is considered "busy".
+            // Be resilient: if we detect that specific error, wait briefly and retry once.
+            const maxBusyRetries = 1;
+            let attempt = 0;
+            let response: Response | undefined = undefined;
 
+            // Busy-detection regexes seen in the wild
+            const busyRegex = /(already\s+running|still\s+running|prompt\s+is\s+running|client[_\s-]?id.*running)/i;
+
+            while (true) {
+                response = await fetch(`${this.getUrl("http")}/prompt`, {
+                    method: 'POST',
+                    body: JSON.stringify(data),
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                });
+                if (response.ok) break;
+
+                // Try to parse error body to decide whether to retry
                 let resError: IComfyUIError | string;
                 try {
                     const responseError = await response.json();
@@ -184,9 +195,17 @@ export class ComfyUIAPIService {
                     console.error("cannot parse response", error);
                     throw error;
                 }
+
+                // If it's the "busy" case and we still have retries, wait and retry once
+                const msg = typeof resError === "string" ? resError : (resError.message || "");
+                if (busyRegex.test(msg) && attempt < maxBusyRetries) {
+                    attempt++;
+                    await new Promise((r) => setTimeout(r, 1500));
+                    continue;
+                }
+
                 console.error(resError);
                 throw resError;
-
             }
 
             if (!response.body) {
@@ -208,6 +227,11 @@ export class ComfyUIAPIService {
 
             if (this.promptId === undefined) {
                 throw new Error("Prompt ID is undefined");
+            }
+
+            // Expose promptId as early as possible so callers can persist it
+            if (opts?.onPromptId) {
+                await opts.onPromptId(this.promptId);
             }
 
             this.isPromptRunning = true;
@@ -289,8 +313,21 @@ export class ComfyUIAPIService {
         for (const key in output) {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             for (const dict of output[key] as any[]) {
-                if (dict.type !== "temp") {
-                    this.outputFiles.push(dict)
+                // Be permissive: if there's a filename, try to retrieve it.
+                // Some deployments report 'type' as 'temp' for previews, but /view can still serve them.
+                if (dict && typeof dict === "object") {
+                    const hasFilename = !!dict.filename;
+                    if (!hasFilename) {
+                        continue;
+                    }
+                    const saveOutput = dict.save_output;
+                    if (typeof saveOutput === "boolean" && saveOutput === false) {
+                        continue;
+                    }
+                    if (typeof saveOutput === "string" && saveOutput.toLowerCase() === "false") {
+                        continue;
+                    }
+                    this.outputFiles.push(dict);
                 }
             }
         }

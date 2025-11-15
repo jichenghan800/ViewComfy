@@ -8,6 +8,7 @@ import {
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
 import {
     Command,
     CommandEmpty,
@@ -87,17 +88,27 @@ export default function WorkflowSwitcher({ className, currentViewComfy, viewComf
                                                 onSelectChange(viewComfy)
                                                 setOpen(false)
                                             }}
-                                            className="text-sm"
+                                            className="space-y-1"
                                         >
-                                            {viewComfy.viewComfyJSON.title}
-                                            <CheckIcon
-                                                className={cn(
-                                                    "ml-auto h-4 w-4",
-                                                    currentWorkflow.viewComfyJSON.id === viewComfy.viewComfyJSON.id
-                                                        ? "opacity-100"
-                                                        : "opacity-0"
-                                                )}
-                                            />
+                                            <div className="flex items-center justify-between text-sm">
+                                                <span>{viewComfy.viewComfyJSON.title}</span>
+                                                <CheckIcon
+                                                    className={cn(
+                                                        "h-4 w-4",
+                                                        currentWorkflow.viewComfyJSON.id === viewComfy.viewComfyJSON.id
+                                                            ? "opacity-100"
+                                                            : "opacity-0"
+                                                    )}
+                                                />
+                                            </div>
+                                            <div className="text-xs text-muted-foreground flex items-center gap-2">
+                                                <Badge variant={viewComfy.source === "server" ? "default" : "outline"}>
+                                                    {viewComfy.source === "server" ? "Server" : "Local"}
+                                                </Badge>
+                                                <span>
+                                                    Inputs {viewComfy.viewComfyJSON.inputs.length} / Advanced {viewComfy.viewComfyJSON.advancedInputs.length}
+                                                </span>
+                                            </div>
                                         </CommandItem>
                                     ))}
                                 </CommandGroup>

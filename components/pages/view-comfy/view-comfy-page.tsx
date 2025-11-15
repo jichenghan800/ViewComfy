@@ -15,11 +15,7 @@ import WorkflowSwitcher from '@/components/workflow-switchter';
 import { Input } from '@/components/ui/input';
 import { RestoredWorkflowNotification } from '@/components/ui/restored-workflow-notification';
 
-class WorkflowJSONError extends Error {
-    constructor() {
-        super("Workflow.json file is not supported, please use workflow_api.json");
-    }
-}
+// Removed filename/type gating: accept any JSON and try to parse as view_comfy or workflow API.
 
 
 
@@ -103,6 +99,41 @@ export default function ViewComfyPage() {
         };
     }, []);
 
+    // Pick up globally dropped JSON (stashed in sessionStorage by GlobalDndGuard)
+    useEffect(() => {
+        try {
+            if (typeof window !== "undefined") {
+                const pending = sessionStorage.getItem("vc:pendingJSON");
+                const name = sessionStorage.getItem("vc:pendingJSONName") || "workflow.json";
+                if (pending) {
+                    const f = new File([pending], name, { type: "application/json", lastModified: Date.now() });
+                    setFile(f);
+                    sessionStorage.removeItem("vc:pendingJSON");
+                    sessionStorage.removeItem("vc:pendingJSONName");
+                }
+            }
+        } catch { /* ignore */ }
+        const onPend = (e: Event) => {
+            try {
+                const anyEv = e as CustomEvent<{ name: string, text: string }>;
+                const text = anyEv?.detail?.text;
+                const name = anyEv?.detail?.name || "workflow.json";
+                if (text) {
+                    const f = new File([text], name, { type: "application/json", lastModified: Date.now() });
+                    setFile(f);
+                }
+            } catch { /* ignore */ }
+        };
+        if (typeof window !== "undefined") {
+            window.addEventListener("vc:pending-json", onPend as EventListener);
+        }
+        return () => {
+            if (typeof window !== "undefined") {
+                window.removeEventListener("vc:pending-json", onPend as EventListener);
+            }
+        };
+    }, []);
+
     useEffect(() => {
         if (file) {
             const reader = new FileReader();
@@ -111,17 +142,21 @@ export default function ViewComfyPage() {
                     const content = e.target?.result as string;
                     const parsed = JSON.parse(content);
                     if (parsed.file_type === "view_comfy") {
+                        const payload = {
+                            ...(parsed as IViewComfyJSON),
+                            workflows: (parsed as IViewComfyJSON).workflows.map(workflow => ({
+                                ...workflow,
+                                source: "local"
+                            }))
+                        };
                         viewComfyStateDispatcher({
                             type: ActionType.INIT_VIEW_COMFY,
-                            payload: parsed as IViewComfyJSON
+                            payload
                         });
-                    } else if (parsed.last_node_id) {
-                        throw new WorkflowJSONError();
-                    }
-                    else {
+                    } else {
                         viewComfyStateDispatcher({
                             type: ActionType.SET_VIEW_COMFY_DRAFT,
-                            payload: { viewComfyJSON: workflowAPItoViewComfy(parsed), workflowApiJSON: parsed, file }
+                            payload: { viewComfyJSON: workflowAPItoViewComfy(parsed), workflowApiJSON: parsed, file, source: "local" }
                         });
                     }
                 } catch (error) {
@@ -143,11 +178,11 @@ export default function ViewComfyPage() {
     const getDropZoneText = () => {
         if (viewComfyState.viewComfyDraft?.viewComfyJSON) {
             return <div className="text-muted-foreground text-lg">
-                Drag and drop your <b>workflow_api.json</b> to start
+                Drag and drop your <b>JSON</b> to start
             </div>
         }
         return <div className="text-muted-foreground text-lg">
-            Drag and drop your <b>workflow_api.json</b> or <b>view_comfy.json</b> to start
+            Drag and drop your <b>JSON</b> to start
         </div>
     }
 
@@ -224,7 +259,7 @@ export default function ViewComfyPage() {
                         <div className="w-full mt-10 sm:w-1/2 sm:h-1/2 mx-auto">
                             <Dropzone
                                 onChange={setFile}
-                                fileExtensions={[".json"]}
+                                fileExtensions={[".json", "application/json"]}
                                 className="custom-dropzone w-full h-full"
                                 inputPlaceholder={getDropZoneText()}
                             />
@@ -308,14 +343,7 @@ function getErrorText(error: Error | undefined) {
     if (!error) {
         return <> </>
     }
-    if (error instanceof WorkflowJSONError) {
-        return <>
-            Looks like you have uploaded a workflow.json instead of workflow_api.json <br />
-            To generate workflow_api.json, enable dev mode options in the ComfyUI settings and export using the “Save (API format)” button.
-        </>
-    }
-
-    return <> An error occurred while parsing the JSON, most commons cuase is the json is not valid or is empty. <br /> <b> error details: </b> <br /> {error.message} </>
+    return <> An error occurred while parsing the JSON. Make sure the JSON is valid and matches either a ComfyUI API workflow or a ViewComfy JSON. <br /> <b> error details: </b> <br /> {error.message} </>
 
 }
 

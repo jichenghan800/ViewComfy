@@ -384,28 +384,38 @@ const inferLocalComfy = async (params: IPlaygroundParams & { onSuccess: (params:
 
     // Poll status and fetch files
     const outputs: File[] = [];
+    let unreachableCount = 0;
+    const UNREACHABLE_MAX = 5; // require more consecutive unreachable polls before failing
     const poll = async (): Promise<void> => {
         const statusRes = await fetch(`/api/comfy/status?runId=${encodeURIComponent(runId)}`);
         if (!statusRes.ok) {
-            // If run not found, stop
-            throw new Error(`Run status error: ${statusRes.status}`);
+            // transient server hiccup, wait and retry
+            await new Promise(r => setTimeout(r, 1500));
+            return poll();
         }
         const meta = await statusRes.json() as {
             status: string;
             outputs?: Array<{ filename: string; contentType: string; size: number }>;
             error?: string;
-            comfy?: { reachable: boolean; queue: number; running: number };
+            comfy?: { reachable: boolean; queue: number; running: number; probe?: { type?: string } };
         };
         if (meta.status === "error") {
             throw new Error(meta.error || "Run failed");
         }
         if (meta.status !== "completed") {
-            // Decision: keep waiting if Comfy reachable OR there are tasks pending/running.
-            // Exit only if Comfy unreachable AND there are no tasks in queue/running.
             const reachable = !!meta.comfy?.reachable;
-            const hasTasks = ((meta.comfy?.queue || 0) + (meta.comfy?.running || 0)) > 0;
-            if (!reachable && !hasTasks) {
-                throw new Error("No tasks pending and ComfyUI unreachable");
+            const probeType = meta.comfy?.probe?.type || "";
+            if (!reachable && probeType !== "timeout") {
+                unreachableCount += 1;
+                if (unreachableCount >= UNREACHABLE_MAX) {
+                    throw new ResponseError({
+                        errorMsg: "ComfyUI Unreachable",
+                        error: "Cannot reach ComfyUI. Please make sure your ComfyUI server is running and reachable.",
+                        errorType: ErrorTypes.COMFY
+                    });
+                }
+            } else {
+                unreachableCount = 0;
             }
             await new Promise(r => setTimeout(r, 2000));
             return poll();

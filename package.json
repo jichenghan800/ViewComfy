@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start -p 9188 -H 0.0.0.0",
     "lint": "next lint",
-    "clean": "rimraf .next .dev-server.pid dev-server.log || rm -rf .next .dev-server.pid dev-server.log || true"
+    "clean": "rimraf .next .dev-server.pid dev-server.log || rm -rf .next .dev-server.pid dev-server.log || true",
+    "check:comfy-queue": "node scripts/check-comfy-queue.mjs --threshold 40",
+    "check:next-status": "node scripts/check-next-status.mjs --threshold 40"
   },
   "dependencies": {
     "@clerk/nextjs": "^6.9.6",

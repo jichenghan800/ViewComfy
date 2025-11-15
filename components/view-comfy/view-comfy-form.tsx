@@ -75,7 +75,7 @@ const validateViewComfyEndpoint = (endpoint: string | undefined) => {
 
 export function ViewComfyForm(args: {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    form: UseFormReturn<IViewComfyBase, any, undefined>,
+    form: UseFormReturn<IViewComfyBase, any, any>,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     onSubmit: (data: any) => void,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -340,16 +340,15 @@ export function ViewComfyForm(args: {
                                         {advancedFieldArray.fields.length > 0 && (
                                             <AdvancedInputSection inputFieldArray={inputFieldArray} advancedFieldArray={advancedFieldArray} form={form} editMode={editMode} isLoading={isLoading} setShowEditDialog={setShowEditDialogInput} />
                                         )}
-                                        {editMode && (args.children)}
                                     </div>
                                 </ScrollArea>
-                                {!editMode && (
-                                    <div className="sticky bottom-0 mt-auto p-4 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-t z-10">
-                                        {args.children}
-                                    </div>
-                                )}
                             </div>
                         </div>
+                        {!editMode && (
+                            <div className="sticky bottom-0 mt-auto p-4 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-t z-10">
+                                {args.children}
+                            </div>
+                        )}
                         {editMode && (
                             <ScrollArea className="h-full flex-1 rounded-md px-[5px] pr-4">
                                 <div className="">
@@ -361,8 +360,10 @@ export function ViewComfyForm(args: {
                     {editMode && (
                         <div className={cn("sticky bottom-0 p-4 bg-background w-full flex flex-row gap-x-4 rounded-md")}>
                             <Button type="submit" className="w-full mb-2" onClick={form.handleSubmit(handleSaveSubmit)}>
-                                Save Changes
+                                Save to Local
                             </Button>
+                            {/* Also render custom action buttons (e.g., Save To Server) in sticky area for visibility */}
+                            {args.children}
                             {downloadViewComfyJSON && (
                                 <Button type="button" variant="secondary" className="w-full" onClick={form.handleSubmit(downloadViewComfyJSON)}>
                                     Download as ViewComfy JSON

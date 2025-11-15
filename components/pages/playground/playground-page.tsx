@@ -120,6 +120,8 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
     const [isRequesting, setIsRequesting] = useState(false);
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [autoDownload, setAutoDownload] = useState<boolean>(false);
+    // Queue info for local ComfyUI runs (estimated)
+    const [queueInfo, setQueueInfo] = useState<{ reachable: boolean, queue: number, running: number, position: number, state: "running" | "queued" | "unknown", promptId?: string } | null>(null);
 
     // Initialize auto-download from localStorage or env default
     useEffect(() => {
@@ -182,20 +184,27 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
     }, [permission, requestPermission, isNotificationAvailable]);
 
     useEffect(() => {
-        if (viewMode) {
-            const fetchViewComfy = async () => {
-                try {
-                    const apiUrl = appId ? `/api/playground?appId=${appId}` : "/api/playground";
-                    const response = await fetch(apiUrl);
-                    if (!response.ok) {
-                        const responseError: ResponseError =
-                            await response.json();
-                        throw responseError;
-                    }
-                    const data = await response.json();
-                    viewComfyStateDispatcher({ type: ActionType.INIT_VIEW_COMFY, payload: data.viewComfyJSON });
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                } catch (error: any) {
+        const fetchViewComfy = async () => {
+            try {
+                const apiUrl = appId ? `/api/playground?appId=${appId}` : "/api/playground";
+                const response = await fetch(apiUrl);
+                if (!response.ok) {
+                    const responseError: ResponseError =
+                        await response.json();
+                    throw responseError;
+                }
+            const data = await response.json();
+            const vc = data.viewComfyJSON as IViewComfyJSON;
+            // Mark server-sourced workflows for UI distinction
+            vc.workflows = vc.workflows.map(w => ({
+                ...w,
+                source: "server"
+            }));
+            viewComfyStateDispatcher({ type: ActionType.INIT_VIEW_COMFY, payload: vc });
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            } catch (error: any) {
+                // In non-view mode, this is just a best-effort fallback; only show dialog in viewMode
+                if (viewMode) {
                     if (error.errorType) {
                         const responseError =
                             apiErrorHandler.apiErrorToDialog(error);
@@ -214,10 +223,53 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                         });
                     }
                 }
-            };
+            }
+        };
+        if (viewMode) {
+            fetchViewComfy();
+        } else if (!viewComfyState.currentViewComfy) {
+            // Editor mode but no state (likely after refresh w/out persistence): try to hydrate from local view_comfy.json if present
             fetchViewComfy();
         }
-    }, [viewMode, viewComfyStateDispatcher, appId]);
+    }, [viewMode, viewComfyStateDispatcher, appId, viewComfyState.currentViewComfy]);
+
+    // While loading (local run), poll status endpoint for Comfy queue info to show position
+    useEffect(() => {
+        let timer: NodeJS.Timeout | null = null;
+        const poll = async () => {
+            try {
+                if (typeof window === "undefined") return;
+                const rid = window.localStorage.getItem("vc:pendingRunId");
+                if (!rid) {
+                    setQueueInfo(null);
+                    return;
+                }
+        const res = await fetch(`/api/comfy/status?runId=${encodeURIComponent(rid)}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const meta = await res.json() as { promptId?: string; comfy?: { reachable: boolean; queue: number; running: number; position?: number | null, state?: "running" | "queued" | "unknown" } };
+        const reachable = !!meta?.comfy?.reachable;
+        const queue = meta?.comfy?.queue || 0;
+        const running = meta?.comfy?.running || 0;
+        const st = meta?.comfy?.state || "unknown";
+        const rawPos = (typeof meta?.comfy?.position === "number" && meta.comfy.position > 0) ? meta.comfy.position : undefined;
+        // 如果缺少精确位置，估算为“前面执行 + 等待”的总数（最小 1）
+        const fallbackPos = st === "running" ? 1 : Math.max(1, queue + running);
+        const pos = rawPos ?? fallbackPos;
+        setQueueInfo({ reachable, queue, running, position: pos, state: st, promptId: meta?.promptId });
+            } catch {
+                // ignore
+            }
+        };
+        if (loading) {
+            void poll();
+            timer = setInterval(poll, 2000);
+        } else {
+            setQueueInfo(null);
+        }
+        return () => {
+            if (timer) clearInterval(timer);
+        };
+    }, [loading]);
 
     const onSetResults = useCallback(async (params: ISetResults) => {
         const { promptId, status, errorData } = params;
@@ -362,6 +414,8 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                     if (pendingRunId && (now - pendingAt) <= maxStaleMs) {
                         setLoading(true);
                         // Poll status and fetch files, then onSetResults
+                        let unreachableCount = 0;
+                        const UNREACHABLE_MAX = 5;
                         const poll = async (): Promise<void> => {
                             const res = await fetch(`/api/comfy/status?runId=${encodeURIComponent(pendingRunId)}`);
                             if (!res.ok) {
@@ -381,7 +435,7 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                                 status: string;
                                 outputs?: Array<{ filename: string; contentType: string; size: number }>;
                                 error?: string;
-                                comfy?: { reachable: boolean; queue: number; running: number };
+                                comfy?: { reachable: boolean; queue: number; running: number; probe?: { type?: string } };
                             };
                             if (meta.status === "error") {
                                 setLoading(false);
@@ -389,15 +443,19 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                             }
                             if (meta.status !== "completed") {
                                 const reachable = !!meta.comfy?.reachable;
-                                const hasTasks = ((meta.comfy?.queue || 0) + (meta.comfy?.running || 0)) > 0;
-                                // Keep waiting if Comfy reachable OR tasks present; exit only if both false
-                                if (!reachable && !hasTasks) {
-                                    try {
-                                        window.localStorage.removeItem("vc:pendingRunId");
-                                        window.localStorage.removeItem("vc:pendingRunAt");
-                                    } catch { /* ignore */ }
-                                    setLoading(false);
-                                    return;
+                                const probeType = meta.comfy?.probe?.type || "";
+                                if (!reachable && probeType !== "timeout") {
+                                    unreachableCount += 1;
+                                    if (unreachableCount >= UNREACHABLE_MAX) {
+                                        try {
+                                            window.localStorage.removeItem("vc:pendingRunId");
+                                            window.localStorage.removeItem("vc:pendingRunAt");
+                                        } catch { /* ignore */ }
+                                        setLoading(false);
+                                        return;
+                                    }
+                                } else {
+                                    unreachableCount = 0;
                                 }
                                 await new Promise(r => setTimeout(r, 2000));
                                 return poll();
@@ -748,6 +806,7 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                                     <Generating
                                         loading={loading}
                                         runningWorkflows={runningWorkflows}
+                                        queueInfo={queueInfo}
                                         onCancel={async () => {
                                             try {
                                                 if (typeof window !== "undefined") {
@@ -1120,10 +1179,12 @@ function parseFileName(filename: string): string {
 const Generating = (props: {
     runningWorkflows: IWorkflowHistoryModel[],
     loading: boolean,
+    queueInfo?: { reachable: boolean, queue: number, running: number, position: number } | null,
     onCancel: () => Promise<void> | void,
 }) => {
     const { currentLog } = useSocket();
-    const { runningWorkflows, loading, onCancel } = props;
+    const { runningWorkflows, loading, onCancel, queueInfo } = props;
+    const isRunningState = queueInfo && (queueInfo.state === "running" || (queueInfo.running > 0 && queueInfo.queue === 0));
 
     if (runningWorkflows.length > 0) {
         return runningWorkflows.map((w) => (
@@ -1134,7 +1195,26 @@ const Generating = (props: {
                             <div className="w-full h-64 rounded-md bg-muted animate-pulse flex items-center justify-center">
                                 <div className="flex flex-col items-center gap-2">
                                     <div className="w-8 h-8 rounded-full bg-muted-foreground/20 animate-pulse"></div>
-                                    <span className="text-sm text-muted-foreground animate-pulse">Generating...</span>
+                                    <span className="text-sm text-muted-foreground animate-pulse">
+                                        {isRunningState ? "执行中" : "排队中"}
+                                    </span>
+                                    {queueInfo && (
+                                        <span className="text-xs text-muted-foreground">
+                                            {queueInfo.reachable
+                                                ? (isRunningState
+                                                    ? `任务执行中（#${queueInfo.position || 1}），请稍候`
+                                                    : (queueInfo.queue > 0
+                                                        ? `前方有 ${queueInfo.queue} 个任务，当前排队 #${queueInfo.position}`
+                                                        : `任务排队中，当前排队 #${queueInfo.position}`))
+                                                : `无法连接 ComfyUI，等待服务恢复…`}
+                                            {queueInfo.promptId && (
+                                                <>
+                                                    <br />
+                                                    id: {queueInfo.promptId.slice(0, 8)}…
+                                                </>
+                                            )}
+                                        </span>
+                                    )}
                                 </div>
                             </div>
                         </BlurFade>
@@ -1166,7 +1246,26 @@ const Generating = (props: {
                         <div className="w-full h-64 rounded-md bg-muted animate-pulse flex items-center justify-center">
                             <div className="flex flex-col items-center gap-2">
                                 <div className="w-8 h-8 rounded-full bg-muted-foreground/20 animate-pulse"></div>
-                                <span className="text-sm text-muted-foreground animate-pulse">Generating...</span>
+                                <span className="text-sm text-muted-foreground animate-pulse">
+                                    {isRunningState ? "执行中" : "排队中"}
+                                </span>
+                                {queueInfo && (
+                                    <span className="text-xs text-muted-foreground">
+                                        {queueInfo.reachable
+                                            ? (isRunningState
+                                                ? `任务执行中（#${queueInfo.position || 1}），请稍候`
+                                                : (queueInfo.queue > 0
+                                                    ? `前方有 ${queueInfo.queue} 个任务，当前排队 #${queueInfo.position}`
+                                                    : `任务排队中，当前排队 #${queueInfo.position}`))
+                                            : `无法连接 ComfyUI，等待服务恢复…`}
+                                        {queueInfo.promptId && (
+                                            <>
+                                                <br />
+                                                id: {queueInfo.promptId.slice(0, 8)}…
+                                            </>
+                                        )}
+                                    </span>
+                                )}
                             </div>
                         </div>
                     </BlurFade>

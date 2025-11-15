@@ -12,6 +12,7 @@ interface RunMeta {
   runId: string;
   status: RunStatus;
   createdAt: number;
+  promptId?: string;
   error?: string;
   outputs?: Array<{ filename: string; contentType: string; size: number }>;
 }
@@ -104,7 +105,13 @@ export async function POST(request: NextRequest) {
       await comfyWorkflow.setViewComfy(viewComfy.inputs, apiSvc);
 
       // Queue prompt via underlying API service
-      const promptData = await apiSvc.queuePrompt(wf);
+      const promptData = await apiSvc.queuePrompt(wf, {
+        onPromptId: async (pid: string) => {
+          try {
+            await updateMeta({ promptId: pid });
+          } catch { /* ignore */ }
+        }
+      });
       const outputFiles = promptData.outputFiles as Array<unknown>;
       if (!outputFiles || outputFiles.length === 0) {
         await updateMeta({ status: "error", error: "No output files found", outputs: [] });
@@ -137,8 +144,16 @@ export async function POST(request: NextRequest) {
               nodeFile = null;
             }
           } else if (file && typeof file === "object") {
-            // Expect Comfy output dict: {filename, type, subfolder}
-            nodeFile = await apiSvc.getOutputFiles({ file: file as { [key: string]: string } });
+            // Expect Comfy output dict: {filename, type, subfolder, save_output?}
+            const dict = file as { [key: string]: string | boolean };
+            const saveOutput = dict.save_output;
+            if (typeof saveOutput === "boolean" && saveOutput === false) {
+              continue;
+            }
+            if (typeof saveOutput === "string" && saveOutput.toLowerCase() === "false") {
+              continue;
+            }
+            nodeFile = await apiSvc.getOutputFiles({ file: dict as { [key: string]: string } });
           }
           if (!nodeFile) {
             continue;
@@ -157,6 +172,16 @@ export async function POST(request: NextRequest) {
           // eslint-disable-next-line no-console
           console.error("Failed saving output:", e);
         }
+      }
+      if (savedOutputs.length === 0) {
+        await updateMeta({
+          status: "error",
+          outputs: [],
+          error:
+            "No downloadable output files found. Ensure your workflow saves files (e.g., Save Image/Video) or that /view can serve temp outputs.",
+        });
+        if (timer) clearTimeout(timer);
+        return;
       }
       await updateMeta({ status: "completed", outputs: savedOutputs });
       if (timer) clearTimeout(timer);

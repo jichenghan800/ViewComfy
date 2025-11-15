@@ -3,6 +3,7 @@ import { IViewComfyState, IViewComfyDraft, IViewComfy } from '@/app/providers/vi
 
 const STORAGE_KEY = 'viewcomfy_editor_state';
 const STORAGE_VERSION = '1.0.0';
+const DEFAULT_MAX_DAYS = 365; // keep for 1 year by default (was 7 days)
 
 interface PersistedState {
   version: string;
@@ -107,24 +108,24 @@ export const loadPersistedState = (): PersistedState | null => {
 
     const parsedState: PersistedState = JSON.parse(storedState);
 
-    // Validate version compatibility
+    // Version compatibility: if mismatched, log but still try to load instead of dropping
     if (parsedState.version !== STORAGE_VERSION) {
-      console.warn('ViewComfy: Stored state version mismatch, ignoring', {
+      console.warn('ViewComfy: Stored state version mismatch, attempting to load anyway', {
         stored: parsedState.version,
         expected: STORAGE_VERSION
       });
-      return null;
     }
 
-    // Check if state is not too old (e.g., older than 7 days)
-    const maxAge = 7 * 24 * 60 * 60 * 1000; // 7 days in milliseconds
+    // Check staleness with configurable max days (default 365). Do NOT clear automatically.
+    const maxDays = Number(process.env.NEXT_PUBLIC_PERSIST_MAX_DAYS || DEFAULT_MAX_DAYS);
+    const maxAge = maxDays * 24 * 60 * 60 * 1000;
     if (Date.now() - parsedState.timestamp > maxAge) {
-      console.warn('ViewComfy: Stored state is too old, ignoring', {
+      console.warn('ViewComfy: Stored state is older than allowed, but keeping for compatibility', {
         age: Date.now() - parsedState.timestamp,
-        maxAge
+        maxAge,
+        maxDays
       });
-      clearPersistedState();
-      return null;
+      // We intentionally keep and return the state instead of clearing it.
     }
 
     console.log('ViewComfy: Successfully loaded persisted state', {
@@ -152,15 +153,18 @@ export const convertPersistedStateToViewComfyState = (persistedState: PersistedS
     viewComfys: persistedState.viewComfys.map(vc => ({
       viewComfyJSON: vc.viewComfyJSON,
       workflowApiJSON: vc.workflowApiJSON,
+      source: "local",
       // File objects are lost, but this is acceptable for persistence
     })) as IViewComfy[],
     viewComfyDraft: persistedState.viewComfyDraft ? {
       viewComfyJSON: persistedState.viewComfyDraft.viewComfyJSON,
       workflowApiJSON: persistedState.viewComfyDraft.workflowApiJSON,
+      source: "local",
     } as IViewComfyDraft : undefined,
     currentViewComfy: persistedState.currentViewComfy ? {
       viewComfyJSON: persistedState.currentViewComfy.viewComfyJSON,
       workflowApiJSON: persistedState.currentViewComfy.workflowApiJSON,
+      source: "local",
     } as IViewComfy : undefined,
   };
 };

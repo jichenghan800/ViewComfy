@@ -23,6 +23,7 @@ export interface IViewComfyDraft {
     viewComfyJSON: IViewComfyBase;
     workflowApiJSON?: object | undefined;
     file?: File | undefined;
+    source?: ViewComfySource;
 }
 
 export interface IViewComfyWorkflow extends IViewComfyBase {
@@ -38,10 +39,13 @@ export interface IViewComfyJSON {
     workflows: IViewComfy[];
 }
 
+export type ViewComfySource = "local" | "server";
+
 export interface IViewComfy {
     viewComfyJSON: IViewComfyWorkflow;
     workflowApiJSON?: object | undefined;
     file?: File | undefined;
+    source?: ViewComfySource;
 }
 
 export interface IViewComfyState {
@@ -82,18 +86,18 @@ export type Action =
 function viewComfyReducer(state: IViewComfyState, action: Action): IViewComfyState {
     switch (action.type) {
         case ActionType.ADD_VIEW_COMFY: {
+            const newItem: IViewComfy = {
+                ...action.payload,
+                source: action.payload.source ?? "local"
+            };
             const data = {
                 ...state,
-                viewComfys: [...state.viewComfys, { ...action.payload }],
+                viewComfys: [...state.viewComfys, newItem],
                 currentViewComfy: {
-                    viewComfyJSON: action.payload.viewComfyJSON,
-                    workflowApiJSON: action.payload.workflowApiJSON,
-                    file: action.payload.file
+                    ...newItem
                 },
                 viewComfyDraft: {
-                    viewComfyJSON: action.payload.viewComfyJSON,
-                    workflowApiJSON: action.payload.workflowApiJSON,
-                    file: action.payload.file
+                    ...newItem
                 }
             };
 
@@ -113,18 +117,19 @@ function viewComfyReducer(state: IViewComfyState, action: Action): IViewComfySta
                 ...state,
                 viewComfys: state.viewComfys.map((item) =>
                     item.viewComfyJSON.id === action.payload.id
-                        ? { ...action.payload.viewComfy }
+                        ? {
+                            ...action.payload.viewComfy,
+                            source: action.payload.viewComfy.source ?? item.source ?? "local"
+                        }
                         : item
                 ),
                 currentViewComfy: {
-                    viewComfyJSON: action.payload.viewComfy.viewComfyJSON,
-                    workflowApiJSON: action.payload.viewComfy.workflowApiJSON,
-                    file: action.payload.viewComfy.file
+                    ...action.payload.viewComfy,
+                    source: action.payload.viewComfy.source ?? state.currentViewComfy?.source ?? "local"
                 },
                 viewComfyDraft: {
-                    viewComfyJSON: action.payload.viewComfy.viewComfyJSON,
-                    workflowApiJSON: action.payload.viewComfy.workflowApiJSON,
-                    file: action.payload.viewComfy.file
+                    ...action.payload.viewComfy,
+                    source: action.payload.viewComfy.source ?? state.viewComfyDraft?.source ?? "local"
                 }
             };
         case ActionType.REMOVE_VIEW_COMFY: {
@@ -150,8 +155,14 @@ function viewComfyReducer(state: IViewComfyState, action: Action): IViewComfySta
         case ActionType.UPDATE_CURRENT_VIEW_COMFY:
             return {
                 ...state,
-                currentViewComfy: action.payload,
-                viewComfyDraft: action.payload
+                currentViewComfy: {
+                    ...action.payload,
+                    source: action.payload.source ?? "local"
+                },
+                viewComfyDraft: {
+                    ...action.payload,
+                    source: action.payload.source ?? "local"
+                }
             }
         case ActionType.RESET_CURRENT_AND_DRAFT_VIEW_COMFY:
             return {
@@ -169,9 +180,18 @@ function viewComfyReducer(state: IViewComfyState, action: Action): IViewComfySta
                 viewComfys: [...action.payload.workflows.map((workflow) => ({
                     viewComfyJSON: workflow.viewComfyJSON,
                     workflowApiJSON: workflow.workflowApiJSON,
+                    source: workflow.source ?? "local"
                 }))],
-                currentViewComfy: { viewComfyJSON: action.payload.workflows[0].viewComfyJSON, workflowApiJSON: action.payload.workflows[0].workflowApiJSON },
-                viewComfyDraft: { viewComfyJSON: action.payload.workflows[0].viewComfyJSON, workflowApiJSON: action.payload.workflows[0].workflowApiJSON },
+                currentViewComfy: {
+                    viewComfyJSON: action.payload.workflows[0].viewComfyJSON,
+                    workflowApiJSON: action.payload.workflows[0].workflowApiJSON,
+                    source: action.payload.workflows[0].source ?? "local"
+                },
+                viewComfyDraft: {
+                    viewComfyJSON: action.payload.workflows[0].viewComfyJSON,
+                    workflowApiJSON: action.payload.workflows[0].workflowApiJSON,
+                    source: action.payload.workflows[0].source ?? "local"
+                },
             };
         }
         case ActionType.SET_APP_TITLE:

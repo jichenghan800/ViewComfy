@@ -165,8 +165,9 @@ export class ComfyUIService {
 
     async getFileFromComfyOutputDirectory({ fileName }: { fileName: string }): Promise<File> {
         const filePath = path.join(settingsService.getComfyOutputDirectory(), fileName);
-        const fileContent = await fs.readFile(filePath, "utf8");
-        return new File([fileContent], fileName, { type: mime.lookup(fileName) || "application/octet-stream" });
+        // Read as binary to avoid corrupting images/videos
+        const data = await fs.readFile(filePath);
+        return new File([data], fileName, { type: mime.lookup(fileName) || "application/octet-stream" });
     }
 
 }

@@ -84,5 +84,8 @@ kill -9 <PID>
 **Want to use a different port?**
 Edit `package.json` scripts section or set PORT environment variable.
 
+### Ops Runbook
+- For recurring issues like “workflow not loading” or “multiple instances” on 9188, see docs/OPS-RUNBOOK.md for a concise checklist (single instance verification, stop/kill/restart, and ensuring server_workflows/active/view_comfy.json exists). This is the canonical playbook to follow before deeper debugging.
+
 ---
 Generated: $(date)

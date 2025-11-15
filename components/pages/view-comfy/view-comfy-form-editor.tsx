@@ -6,6 +6,7 @@ import { ViewComfyForm } from '@/components/view-comfy/view-comfy-form';
 import { ToastAction } from "@/components/ui/toast"
 import { useToast } from '@/hooks/use-toast';
 import { CheckIcon } from 'lucide-react';
+import { Button } from "@/components/ui/button";
 
 interface ViewComfyFormEditorProps {
     onSubmit: (data: IViewComfyBase) => void;
@@ -61,15 +62,21 @@ export default function ViewComfyFormEditor({ onSubmit, viewComfyJSON }: ViewCom
     }, [viewComfyJSON, form]);
 
 
-    function submitOnCLick(data: IViewComfyBase) {
+    async function submitOnCLick(data: IViewComfyBase) {
         onSubmit(data);
+        // Also persist to server as the active workflow to avoid losing config after restarts
+        try {
+            await saveServerViewComfyJSON(data);
+        } catch (e) {
+            // saveServerViewComfyJSON already toasts errors; ignore here
+        }
 
         toast({
-            title: "Form Saved!",
-            description: "Go to the Playground to run it",
+            title: "Saved to Local",
+            description: "Local workflow storage updated. Use 'Save To Server' for global availability.",
             duration: 3000,
             action: (
-                <ToastAction altText="Goto schedule to undo">
+                <ToastAction altText="ok">
                     <CheckIcon className="size-5 text-green-500" />
                 </ToastAction>
             ),
@@ -80,6 +87,56 @@ export default function ViewComfyFormEditor({ onSubmit, viewComfyJSON }: ViewCom
     function downloadViewComfyJSON(data: any) {
         onSubmit(data);
         setDownloadJson(true);
+    }
+
+    // Save the entire app state as server-managed active view_comfy.json
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    async function saveServerViewComfyJSON(data: any) {
+        try {
+            onSubmit(data);
+            const workflows = viewComfyState.viewComfys.map((item) => {
+                return {
+                    viewComfyJSON: { ...item.viewComfyJSON },
+                    workflowApiJSON: { ...item.workflowApiJSON }
+                }
+            });
+
+            const payload: IViewComfyJSON = {
+                "file_type": "view_comfy",
+                "file_version": "1.0.0",
+                "version": "0.0.1",
+                "appTitle": viewComfyState.appTitle || "",
+                "appImg": viewComfyState.appImg || "",
+                workflows
+            };
+
+            const res = await fetch("/api/admin/workflows/save", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ viewComfyJSON: payload })
+            });
+            if (!res.ok) {
+                const js = await res.json().catch(() => ({}));
+                throw new Error(js?.error || `Server responded ${res.status}`);
+            }
+            toast({
+                title: "Saved to Server",
+                description: "Active workflow updated. Open Playground to verify.",
+                duration: 3000,
+                action: (
+                    <ToastAction altText="ok">
+                        <CheckIcon className="size-5 text-green-500" />
+                    </ToastAction>
+                ),
+            });
+        } catch (e) {
+            console.error("Save to server failed:", e);
+            toast({
+                title: "Save Failed",
+                description: e instanceof Error ? e.message : "Unknown error",
+                duration: 4000,
+            });
+        }
     }
 
     useEffect(() => {
@@ -125,6 +182,9 @@ export default function ViewComfyFormEditor({ onSubmit, viewComfyJSON }: ViewCom
                 editMode={true}
                 downloadViewComfyJSON={downloadViewComfyJSON}
             >
+                <Button type="button" onClick={form.handleSubmit(saveServerViewComfyJSON)}>
+                    Save To Server (Active)
+                </Button>
             </ViewComfyForm>
         </div>
     )
@@ -149,4 +209,3 @@ export function parseWorkflowApiTypeToInputHtmlType(type: string): HTMLInputElem
             return "text";
     }
 }
-
