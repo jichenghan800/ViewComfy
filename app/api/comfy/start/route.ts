@@ -13,6 +13,7 @@ interface RunMeta {
   status: RunStatus;
   createdAt: number;
   promptId?: string;
+  clientId?: string;
   error?: string;
   outputs?: Array<{ filename: string; contentType: string; size: number }>;
 }
@@ -55,13 +56,17 @@ export async function POST(request: NextRequest) {
   const metaPath = path.join(runDir, "meta.json");
 
   await ensureDir(filesDir);
-  const meta: RunMeta = { runId, status: "running", createdAt: Date.now() };
+  const clientId = crypto.randomUUID();
+  const meta: RunMeta = { runId, status: "running", createdAt: Date.now(), clientId };
   await fs.writeFile(metaPath, JSON.stringify(meta, null, 2), "utf8");
 
   // Start background processing (do not await)
   (async () => {
     const updateMeta = async (m: Partial<RunMeta>) => {
       const current = JSON.parse(await fs.readFile(metaPath, "utf8")) as RunMeta;
+      if (current.status === "error" && current.error === "cancelled") {
+        return;
+      }
       const next = { ...current, ...m };
       await fs.writeFile(metaPath, JSON.stringify(next, null, 2), "utf8");
     };
@@ -101,7 +106,7 @@ export async function POST(request: NextRequest) {
         wf = found;
       }
       const comfyWorkflow = new ComfyWorkflow(wf as object);
-      const apiSvc = new ComfyUIAPIService(crypto.randomUUID());
+      const apiSvc = new ComfyUIAPIService(clientId);
       await comfyWorkflow.setViewComfy(viewComfy.inputs, apiSvc);
 
       // Queue prompt via underlying API service
@@ -189,21 +194,21 @@ export async function POST(request: NextRequest) {
       // eslint-disable-next-line no-console
       console.error("Async run error:", e);
       if (timer) clearTimeout(timer);
-      await fs.writeFile(
-        metaPath,
-        JSON.stringify(
-          {
-            runId,
-            status: "error",
-            createdAt: Date.now(),
-            error: e instanceof Error ? e.message : String(e),
-            outputs: [],
-          } satisfies RunMeta,
-          null,
-          2
-        ),
-        "utf8"
-      );
+      try {
+        const current = JSON.parse(await fs.readFile(metaPath, "utf8")) as RunMeta;
+        if (current.status === "error" && current.error === "cancelled") {
+          return;
+        }
+      } catch { /* ignore */ }
+      const fallback: RunMeta = {
+        runId,
+        status: "error",
+        createdAt: Date.now(),
+        error: e instanceof Error ? e.message : String(e),
+        outputs: [],
+        clientId,
+      };
+      await fs.writeFile(metaPath, JSON.stringify(fallback, null, 2), "utf8");
     }
   })();
 
