@@ -204,9 +204,14 @@ export default function ViewComfyFormEditor({ onSubmit, viewComfyJSON }: ViewCom
                 editMode={true}
                 downloadViewComfyJSON={downloadViewComfyJSON}
             >
-                <Button type="button" onClick={form.handleSubmit(saveServerViewComfyJSON)}>
-                    Save To Server (Active)
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                    <Button type="submit" className="flex-1 min-w-[140px]">
+                        Save To Local
+                    </Button>
+                    <Button type="button" onClick={form.handleSubmit(saveServerViewComfyJSON)} className="flex-1 min-w-[140px]">
+                        Save To Server
+                    </Button>
+                </div>
             </ViewComfyForm>
         </div>
     )
