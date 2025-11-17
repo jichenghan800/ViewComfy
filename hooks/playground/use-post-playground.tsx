@@ -386,7 +386,7 @@ const inferLocalComfy = async (params: IPlaygroundParams & { onSuccess: (params:
     const outputs: File[] = [];
     let unreachableCount = 0;
     const UNREACHABLE_MAX = 5; // require more consecutive unreachable polls before failing
-    const poll = async (): Promise<void> => {
+    const poll = async (): Promise<"completed" | "cancelled"> => {
         const statusRes = await fetch(`/api/comfy/status?runId=${encodeURIComponent(runId)}`);
         if (!statusRes.ok) {
             // transient server hiccup, wait and retry
@@ -400,6 +400,10 @@ const inferLocalComfy = async (params: IPlaygroundParams & { onSuccess: (params:
             comfy?: { reachable: boolean; queue: number; running: number; probe?: { type?: string } };
         };
         if (meta.status === "error") {
+            const reason = (meta.error || "").toLowerCase();
+            if (reason.includes("cancelled")) {
+                return "cancelled";
+            }
             throw new Error(meta.error || "Run failed");
         }
         if (meta.status !== "completed") {
@@ -432,13 +436,17 @@ const inferLocalComfy = async (params: IPlaygroundParams & { onSuccess: (params:
                 // ignore single file failure
             }
         }
+        return "completed";
     };
-    await poll();
+    const runState = await poll();
     try {
         if (typeof window !== "undefined") {
             window.localStorage.removeItem("vc:pendingRunId");
             window.localStorage.removeItem("vc:pendingRunAt");
         }
     } catch { /* ignore */ }
+    if (runState === "cancelled") {
+        return;
+    }
     onSuccess({ promptId: runId, outputs });
 }

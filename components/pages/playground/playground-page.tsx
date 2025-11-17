@@ -57,6 +57,7 @@ import { SettingsService } from "@/app/services/settings-service";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { AspectVideo } from "@/components/ui/aspect-video";
+import { useToast } from "@/hooks/use-toast";
 
 
 export interface IOutput {
@@ -120,8 +121,63 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
     const [isRequesting, setIsRequesting] = useState(false);
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [autoDownload, setAutoDownload] = useState<boolean>(false);
-    // Queue info for local ComfyUI runs (estimated)
+    const { toast } = useToast();
     const [queueInfo, setQueueInfo] = useState<{ reachable: boolean, queue: number, running: number, position: number, state: "running" | "queued" | "unknown", promptId?: string } | null>(null);
+    const cancelActiveRun = useCallback(async (options?: { silentIfNone?: boolean }) => {
+        if (typeof window === "undefined") {
+            return false;
+        }
+        const rid = window.localStorage.getItem("vc:pendingRunId");
+        if (!rid) {
+            if (!options?.silentIfNone) {
+                toast({
+                    title: "暂无运行中的任务",
+                    description: "目前没有排队或执行中的生成任务。",
+                });
+            }
+            setQueueInfo(null);
+            setLoading(false);
+            return false;
+        }
+        let responseData: { [key: string]: unknown } | null = null;
+        try {
+            const res = await fetch(`/api/comfy/cancel?runId=${encodeURIComponent(rid)}`, { method: "POST" });
+            try {
+                responseData = await res.json();
+            } catch {
+                responseData = null;
+            }
+            if (!res.ok) {
+                throw new Error(typeof responseData?.error === "string" ? responseData.error : `取消失败（${res.status}）`);
+            }
+            const targets = Array.isArray(responseData?.targets) ? responseData?.targets as string[] : [];
+            const alreadyCancelled = Boolean(responseData && typeof responseData === "object" && "alreadyCancelled" in responseData ? (responseData as { alreadyCancelled?: boolean }).alreadyCancelled : false);
+            const description = alreadyCancelled
+                ? "该任务已经在其他实例中停止。"
+                : targets.length > 1
+                    ? `已移除 ${targets.length} 个排队实例，可随时重新生成。`
+                    : "当前任务已停止，可随时重新发起生成。";
+            toast({
+                title: "生成任务已取消",
+                description,
+            });
+            return true;
+        } catch (error) {
+            const message = error instanceof Error ? error.message : "取消过程中发生未知错误";
+            toast({
+                title: "取消失败",
+                description: message,
+            });
+            return false;
+        } finally {
+            try {
+                window.localStorage.removeItem("vc:pendingRunId");
+                window.localStorage.removeItem("vc:pendingRunAt");
+            } catch { /* ignore */ }
+            setQueueInfo(null);
+            setLoading(false);
+        }
+    }, [toast, setLoading, setQueueInfo]);
 
     // Initialize auto-download from localStorage or env default
     useEffect(() => {
@@ -622,19 +678,7 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                                     <div className="flex items-center gap-3">
                                         <Button
                                             variant="outline"
-                                            onClick={async () => {
-                                                try {
-                                                    if (typeof window !== "undefined") {
-                                                        const rid = window.localStorage.getItem("vc:pendingRunId");
-                                                        if (rid) {
-                                                            await fetch(`/api/comfy/cancel?runId=${encodeURIComponent(rid)}`, { method: "POST" });
-                                                            window.localStorage.removeItem("vc:pendingRunId");
-                                                            window.localStorage.removeItem("vc:pendingRunAt");
-                                                        }
-                                                    }
-                                                } catch { /* ignore */ }
-                                                setLoading(false);
-                                            }}
+                                            onClick={() => cancelActiveRun({ silentIfNone: true })}
                                         >
                                             Cancel Pending
                                         </Button>
@@ -697,19 +741,7 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                                 <Button
                                     variant="outline"
                                     className="mb-3"
-                                    onClick={async () => {
-                                        try {
-                                            if (typeof window !== "undefined") {
-                                                const rid = window.localStorage.getItem("vc:pendingRunId");
-                                                if (rid) {
-                                                    await fetch(`/api/comfy/cancel?runId=${encodeURIComponent(rid)}`, { method: "POST" });
-                                                    window.localStorage.removeItem("vc:pendingRunId");
-                                                    window.localStorage.removeItem("vc:pendingRunAt");
-                                                }
-                                            }
-                                        } catch { /* ignore */ }
-                                        setLoading(false);
-                                    }}
+                                    onClick={() => cancelActiveRun({ silentIfNone: true })}
                                 >
                                     Cancel Pending
                                 </Button>
@@ -758,19 +790,7 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                                         <Button
                                             variant="outline"
                                             size="sm"
-                                            onClick={async () => {
-                                                try {
-                                                    if (typeof window !== "undefined") {
-                                                        const rid = window.localStorage.getItem("vc:pendingRunId");
-                                                        if (rid) {
-                                                            await fetch(`/api/comfy/cancel?runId=${encodeURIComponent(rid)}`, { method: "POST" });
-                                                        }
-                                                        window.localStorage.removeItem("vc:pendingRunId");
-                                                        window.localStorage.removeItem("vc:pendingRunAt");
-                                                    }
-                                                } catch { /* ignore */ }
-                                                setLoading(false);
-                                            }}
+                                            onClick={() => cancelActiveRun({ silentIfNone: true })}
                                         >
                                             Cancel
                                         </Button>
@@ -783,19 +803,7 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                                     <Button
                                         variant="outline"
                                         size="sm"
-                                        onClick={async () => {
-                                            try {
-                                                if (typeof window !== "undefined") {
-                                                    const rid = window.localStorage.getItem("vc:pendingRunId");
-                                                    if (rid) {
-                                                        await fetch(`/api/comfy/cancel?runId=${encodeURIComponent(rid)}`, { method: "POST" });
-                                                    }
-                                                    window.localStorage.removeItem("vc:pendingRunId");
-                                                    window.localStorage.removeItem("vc:pendingRunAt");
-                                                }
-                                            } catch { /* ignore */ }
-                                            setLoading(false);
-                                        }}
+                                        onClick={() => cancelActiveRun({ silentIfNone: true })}
                                     >
                                         Cancel
                                     </Button>
@@ -807,19 +815,7 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                                         loading={loading}
                                         runningWorkflows={runningWorkflows}
                                         queueInfo={queueInfo}
-                                        onCancel={async () => {
-                                            try {
-                                                if (typeof window !== "undefined") {
-                                                    const rid = window.localStorage.getItem("vc:pendingRunId");
-                                                    if (rid) {
-                                                        await fetch(`/api/comfy/cancel?runId=${encodeURIComponent(rid)}`, { method: "POST" });
-                                                    }
-                                                    window.localStorage.removeItem("vc:pendingRunId");
-                                                    window.localStorage.removeItem("vc:pendingRunAt");
-                                                }
-                                            } catch { /* ignore */ }
-                                            setLoading(false);
-                                        }}
+                                        onCancel={() => cancelActiveRun()}
                                     />
                                     {Object.entries(results).map(([promptId, generation], index, array) => (
                                         <div className="flex flex-col gap-4 w-full h-full" key={promptId}>
@@ -1230,9 +1226,9 @@ const Generating = (props: {
                         )}
                     </div>
                     <div>
-                        <Button variant="outline" size="sm" onClick={() => onCancel()}>
-                            Cancel
-                        </Button>
+                                        <Button variant="outline" size="sm" onClick={() => onCancel()}>
+                                            Cancel
+                                        </Button>
                     </div>
                 </div>
                 <hr className="w-full py-4 border-gray-300" />
