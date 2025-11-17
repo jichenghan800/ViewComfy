@@ -662,10 +662,11 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
         <>
             <div className="flex flex-col h-full">
                 <div className="hidden md:flex w-full gap-3 items-center justify-between px-4 py-2">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-col gap-1 flex-1">
+                        <span className="text-sm text-muted-foreground">Workflows</span>
                         <WorkflowSwitcher compact viewComfys={sortedWorkflows} currentViewComfy={viewComfyState.currentViewComfy} onSelectChange={onSelectChange} />
                         {viewComfyState.currentViewComfy && (
-                            <span className="text-base font-medium text-foreground">
+                            <span className="text-base font-semibold text-foreground">
                                 {viewComfyState.currentViewComfy.viewComfyJSON.title}
                             </span>
                         )}
@@ -735,9 +736,10 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                     </div>
                 </div>
                 <div className="md:hidden w-full flex flex-col gap-2 px-4">
+                    <span className="text-sm text-muted-foreground">Workflows</span>
                     <WorkflowSwitcher compact viewComfys={sortedWorkflows} currentViewComfy={viewComfyState.currentViewComfy} onSelectChange={onSelectChange} />
                     {viewComfyState.currentViewComfy && (
-                        <span className="text-base font-medium text-foreground">
+                        <span className="text-base font-semibold text-foreground">
                             {viewComfyState.currentViewComfy.viewComfyJSON.title}
                         </span>
                     )}

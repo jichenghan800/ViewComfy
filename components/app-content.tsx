@@ -1,5 +1,6 @@
 "use client"
-import { Sidebar, TabValue } from "@/components/sidebar";
+import { TabValue } from "@/components/sidebar";
+import { Sidebar } from "@/components/sidebar";
 import { TopNav } from "@/components/top-nav"
 import { Suspense, useState, useEffect } from "react"
 import PlaygroundPage from "@/components/pages/playground/playground-page";
