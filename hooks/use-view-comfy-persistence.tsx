@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { IViewComfyState, IViewComfyDraft, IViewComfy } from '@/app/providers/view-comfy-provider';
+import { IViewComfyState, IViewComfyDraft, IViewComfy, ViewComfySource } from '@/app/providers/view-comfy-provider';
 
 const STORAGE_KEY = 'viewcomfy_editor_state';
 const STORAGE_VERSION = '1.0.0';
@@ -13,15 +13,18 @@ interface PersistedState {
   viewComfys: Array<{
     viewComfyJSON: any;
     workflowApiJSON?: any;
+    source?: ViewComfySource;
     // Note: File objects cannot be serialized, so we'll exclude them
   }>;
   viewComfyDraft?: {
     viewComfyJSON: any;
     workflowApiJSON?: any;
+    source?: ViewComfySource;
   };
   currentViewComfy?: {
     viewComfyJSON: any;
     workflowApiJSON?: any;
+    source?: ViewComfySource;
   };
 }
 
@@ -54,15 +57,18 @@ export const useViewComfyPersistence = (
       viewComfys: state.viewComfys.map(vc => ({
         viewComfyJSON: vc.viewComfyJSON,
         workflowApiJSON: vc.workflowApiJSON,
+        source: vc.source,
         // Exclude file objects as they can't be serialized
       })),
       viewComfyDraft: state.viewComfyDraft ? {
         viewComfyJSON: state.viewComfyDraft.viewComfyJSON,
         workflowApiJSON: state.viewComfyDraft.workflowApiJSON,
+        source: state.viewComfyDraft.source,
       } : undefined,
       currentViewComfy: state.currentViewComfy ? {
         viewComfyJSON: state.currentViewComfy.viewComfyJSON,
         workflowApiJSON: state.currentViewComfy.workflowApiJSON,
+        source: state.currentViewComfy.source,
       } : undefined,
     };
 
@@ -153,18 +159,18 @@ export const convertPersistedStateToViewComfyState = (persistedState: PersistedS
     viewComfys: persistedState.viewComfys.map(vc => ({
       viewComfyJSON: vc.viewComfyJSON,
       workflowApiJSON: vc.workflowApiJSON,
-      source: "local",
+      source: vc.source ?? "local",
       // File objects are lost, but this is acceptable for persistence
     })) as IViewComfy[],
     viewComfyDraft: persistedState.viewComfyDraft ? {
       viewComfyJSON: persistedState.viewComfyDraft.viewComfyJSON,
       workflowApiJSON: persistedState.viewComfyDraft.workflowApiJSON,
-      source: "local",
+      source: persistedState.viewComfyDraft.source ?? "local",
     } as IViewComfyDraft : undefined,
     currentViewComfy: persistedState.currentViewComfy ? {
       viewComfyJSON: persistedState.currentViewComfy.viewComfyJSON,
       workflowApiJSON: persistedState.currentViewComfy.workflowApiJSON,
-      source: "local",
+      source: persistedState.currentViewComfy.source ?? "local",
     } as IViewComfy : undefined,
   };
 };
