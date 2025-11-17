@@ -877,14 +877,14 @@ function FormMediaInput(args: { input: IInputForm, field: any, editMode?: boolea
             </FormLabel>
             <FormControl>
                 {media.src ? (
-                    <div key={input.id} className="flex flex-col items-center gap-2">
+                    <div key={input.id} className="flex flex-col w-full gap-2">
                         {(input.valueType === "image") && (
                             <>
-                                <SelectableImage imageUrl={media.src} className="max-w-full h-48 flex items-center justify-center overflow-hidden border rounded-md relative">
+                                <SelectableImage imageUrl={media.src} className="w-full min-h-[220px] max-h-[420px] flex items-center justify-center overflow-hidden border rounded-md relative bg-muted/30">
                                     <img
                                         src={media.src}
                                         alt={media.name}
-                                        className="max-w-full max-h-full object-contain"
+                                        className="w-full h-full object-contain"
                                     />
                                 </SelectableImage>
                                 <div className="flex flex-row items-center gap-2">
@@ -927,13 +927,13 @@ function FormMediaInput(args: { input: IInputForm, field: any, editMode?: boolea
                         )}
                     </div>
                 ) : (
-                    <Dropzone
-                        key={input.id}
-                        onChange={field.onChange}
-                        fileExtensions={fileExtensions}
-                        className="form-dropzone"
-                        inputPlaceholder={field.value?.name}
-                    />
+                        <Dropzone
+                            key={input.id}
+                            onChange={field.onChange}
+                            fileExtensions={fileExtensions}
+                            className="form-dropzone w-full"
+                            inputPlaceholder={field.value?.name}
+                        />
                 )}
             </FormControl>
         </FormItem>
@@ -1084,12 +1084,12 @@ function FormMaskInput(args: { input: IInputForm, field: any, editMode?: boolean
                 </FormLabel>
                 <FormControl>
                     {media.src ? (
-                        <div key={input.id} className="flex flex-col items-center gap-2">
-                            <SelectableImage imageUrl={getDisplayImg()} className="max-w-full h-48 flex items-center justify-center overflow-hidden border rounded-md relative">
+                        <div key={input.id} className="flex flex-col w-full gap-2">
+                            <SelectableImage imageUrl={getDisplayImg()} className="w-full min-h-[220px] max-h-[420px] flex items-center justify-center overflow-hidden border rounded-md relative bg-muted/30">
                                 <img
                                     src={getDisplayImg()}
                                     alt={media.name}
-                                    className="max-w-full max-h-full object-contain"
+                                    className="w-full h-full object-contain"
                                 />
                             </SelectableImage>
                             <div className="flex flex-row items-center gap-2">
