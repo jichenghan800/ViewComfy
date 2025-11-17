@@ -358,12 +358,11 @@ export function ViewComfyForm(args: {
                         )}
                     </div>
                     {editMode && (
-                        <div className={cn("sticky bottom-0 p-4 bg-background w-full flex flex-row gap-x-4 rounded-md")}>
-                            <Button type="submit" className="w-full mb-2" onClick={form.handleSubmit(handleSaveSubmit)}>
-                                Save to Local
-                            </Button>
-                            {/* Also render custom action buttons (e.g., Save To Server) in sticky area for visibility */}
-                            {args.children}
+                        <div className={cn("sticky bottom-0 p-4 bg-background w-full flex flex-col sm:flex-row gap-4 rounded-md")}>
+                            <div className="flex flex-col sm:flex-row gap-2 w-full">
+                                {/* Render custom action buttons (e.g., Save To Server) supplied by parent */}
+                                {args.children}
+                            </div>
                             {downloadViewComfyJSON && (
                                 <Button type="button" variant="secondary" className="w-full" onClick={form.handleSubmit(downloadViewComfyJSON)}>
                                     Download as ViewComfy JSON
