@@ -44,7 +44,6 @@ import { ComparisonButton } from "@/components/comparison/comparison-button";
 import { ComparisonDialog } from "@/components/comparison/comparison-dialog";
 import { SelectableImage } from "@/components/comparison/selectable-image";
 import { ImgComparisonSlider } from "@img-comparison-slider/react";
-import { Header } from "@/components/header";
 import {
     TransformWrapper,
     TransformComponent,
@@ -662,14 +661,18 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
     return (
         <>
             <div className="flex flex-col h-full">
-                <div className="md:grid md:grid-cols-2">
-                    <div>
-                        <Header title={""} />
+                <div className="hidden md:flex w-full gap-3 items-center justify-between px-4 py-2">
+                    <div className="flex items-center gap-2">
+                        <WorkflowSwitcher compact viewComfys={sortedWorkflows} currentViewComfy={viewComfyState.currentViewComfy} onSelectChange={onSelectChange} />
+                        {viewComfyState.currentViewComfy && (
+                            <span className="text-base font-medium text-foreground">
+                                {viewComfyState.currentViewComfy.viewComfyJSON.title}
+                            </span>
+                        )}
                     </div>
-                    <div className="hidden pr-4 md:flex md:items-center md:justify-end gap-2">
+                    <div className="flex items-center gap-2">
                         <ComparisonButton />
                         <ComparisonDialog />
-
                         <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
                             <DialogTrigger asChild>
                                 <Button
@@ -704,7 +707,6 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                                         <Button
                                             variant="outline"
                                             onClick={async () => {
-                                                // Revoke in-memory object URLs and clear state + IndexedDB
                                                 for (const generation of Object.values(results)) {
                                                     for (const output of generation.outputs) {
                                                         try { URL.revokeObjectURL(output.url); } catch { /* ignore */ }
@@ -722,7 +724,6 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                                 </div>
                             </DialogContent>
                         </Dialog>
-
                         <Button
                             variant="outline"
                             size="sm"
@@ -733,8 +734,13 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                         </Button>
                     </div>
                 </div>
-                <div className="md:hidden w-full flex pl-4 gap-x-2">
+                <div className="md:hidden w-full flex flex-col gap-2 px-4">
                     <WorkflowSwitcher compact viewComfys={sortedWorkflows} currentViewComfy={viewComfyState.currentViewComfy} onSelectChange={onSelectChange} />
+                    {viewComfyState.currentViewComfy && (
+                        <span className="text-base font-medium text-foreground">
+                            {viewComfyState.currentViewComfy.viewComfyJSON.title}
+                        </span>
+                    )}
                     <Drawer>
                         <DrawerTrigger asChild>
                             <Button variant="ghost" size="icon" className="md:hidden self-bottom w-[85px] gap-1">
