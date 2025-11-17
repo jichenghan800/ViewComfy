@@ -1,7 +1,9 @@
-import { SquareTerminal, Settings as SettingsIcon } from "lucide-react"
+import { Settings as SettingsIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { TooltipButton } from "@/components/ui/tooltip-button"
 import { useMediaQuery } from "@/hooks/use-media-query"
+import { useViewComfy, ActionType, type IViewComfy } from "@/app/providers/view-comfy-provider";
+import { useMemo } from "react";
 
 export enum TabValue {
     Playground = 'playground',
@@ -11,81 +13,4 @@ export enum TabValue {
     Settings = 'settings',
     Help = 'help',
     Account = 'account',
-}
-
-interface SidebarProps {
-    currentTab: TabValue;
-    onTabChange: (tab: TabValue) => void;
-}
-
-const SidebarButton = ({ icon, label, isActive, onClick, isSmallScreen }: { icon: React.ReactNode, label: string, isActive: boolean, onClick: () => void, isSmallScreen: boolean }) => {
-    if (isSmallScreen) {
-        return (
-            <TooltipButton
-                icon={icon}
-                label={label}
-                tooltipContent={label}
-                className={isActive ? 'bg-muted' : ''}
-                onClick={onClick}
-            />
-        )
-    }
-    return (
-        <Button
-            variant={isActive ? "secondary" : "ghost"}
-            className="w-full justify-start"
-            onClick={onClick}
-        >
-            {icon}
-            <span className="ml-2">{label}</span>
-        </Button>
-    )
-}
-
-export function Sidebar({ currentTab, onTabChange }: SidebarProps) {
-    const viewMode = process.env.NEXT_PUBLIC_VIEW_MODE === "true";
-    const isSmallScreen = useMediaQuery("(max-width: 1024px)");
-
-    return (
-        <aside className={`flex flex-col h-full overflow-y-auto border-r bg-background transition-all duration-300 ${isSmallScreen ? 'w-12' : 'w-48'}`}>
-            <nav className="flex-grow space-y-2 p-2">
-                {viewMode ? (
-                    <SidebarButton
-                        icon={<SquareTerminal className="size-5" />}
-                        label="Playground"
-                        isActive={currentTab === TabValue.Playground}
-                        onClick={() => onTabChange(TabValue.Playground)}
-                        isSmallScreen={isSmallScreen}
-                    />
-                ) : (
-                    <>
-                        {/* <PlaygroundButton currentTab={currentTab} onTabChange={onTabChange} /> */}
-                        <SidebarButton
-                            icon={<SquareTerminal className="size-5" />}
-                            label="Playground"
-                            isActive={currentTab === TabValue.Playground}
-                            onClick={() => onTabChange(TabValue.Playground)}
-                            isSmallScreen={isSmallScreen}
-                        />
-                    </>
-                )}
-            </nav>
-            <nav className="sticky bottom-0 p-2 bg-background border-t">
-                {isSmallScreen ? (
-                    <TooltipButton
-                        icon={<SettingsIcon className="size-5" />}
-                        label="Settings"
-                        tooltipContent="Settings"
-                        variant="outline"
-                        onClick={() => onTabChange(TabValue.Settings)}
-                    />
-                ) : (
-                    <Button variant="outline" className="w-full justify-start" onClick={() => onTabChange(TabValue.Settings)}>
-                        <SettingsIcon className="size-5 mr-2" />
-                        Settings
-                    </Button>
-                )}
-            </nav>
-        </aside>
-    )
 }
