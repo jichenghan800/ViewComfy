@@ -63,17 +63,17 @@ export function PreviewOutputsImageGallery({
                 initial="initial"
                 animate="animate"
                 whileHover="hover"
-                className="flex w-full min-h-[6rem] dark:bg-dot-white/[0.2] bg-dot-black/[0.2] flex-row space-x-2 items-center justify-center p-4"
+                className="grid w-full min-h-[10rem] grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-center justify-center p-4 bg-muted/40 rounded-lg"
             >
                 {(image1) && (
                     <motion.div
                         variants={first}
-                        className="rounded-md flex items-center justify-center overflow-hidden"
+                        className="rounded-md flex items-center justify-center overflow-hidden h-full"
                     >
                         <img
                             src={image1}
                             alt="avatar"
-                            className={cn("max-h-[500px] aspect-square object-cover rounded-md transition-all hover:scale-105")}
+                            className={cn("w-full h-full max-h-[360px] object-contain rounded-md transition-all hover:scale-105 bg-background")}
                             onError={() => {
                                 setImage1(null);
                             }}
@@ -82,12 +82,12 @@ export function PreviewOutputsImageGallery({
                 )}
                 {(image2) && (
                     <motion.div
-                        className="relative z-20 rounded-md flex items-center justify-center overflow-hidden"
+                        className="relative z-20 rounded-md flex items-center justify-center overflow-hidden h-full"
                     >
                         <img
                             src={image2}
                             alt="avatar"
-                            className={cn("max-h-[500px] aspect-square object-cover rounded-md transition-all hover:scale-105")}
+                            className={cn("w-full h-full max-h-[360px] object-contain rounded-md transition-all hover:scale-105 bg-background")}
                             onError={() => {
                                 setImage2(null);
                             }}
@@ -97,12 +97,12 @@ export function PreviewOutputsImageGallery({
                 {(image3) && (
                     <motion.div
                         variants={second}
-                        className="rounded-md flex items-center justify-center overflow-hidden"
+                        className="rounded-md flex items-center justify-center overflow-hidden h-full"
                     >
                         <img
                             src={image3}
                             alt="avatar"
-                            className={cn("max-h-[500px] aspect-square object-cover rounded-md transition-all hover:scale-105")}
+                            className={cn("w-full h-full max-h-[360px] object-contain rounded-md transition-all hover:scale-105 bg-background")}
                             onError={() => {
                                 setImage3(null);
                             }}

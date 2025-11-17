@@ -10,13 +10,16 @@ import { SignedIn, UserButton } from "@clerk/nextjs";
 export function TopNav() {
     const userManagementEnabled = process.env.NEXT_PUBLIC_USER_MANAGEMENT === "true";
     const { viewComfyState } = useViewComfy();
-    const [appTitle, setAppTitle] = useState(viewComfyState.appTitle || "ViewComfy");
+    const [appTitle, setAppTitle] = useState("ViewComfy");
+    const [appImg, setAppImg] = useState<string | undefined>(undefined);
 
     useEffect(() => {
-        if (viewComfyState.appTitle) {
-            setAppTitle(viewComfyState.appTitle);
-        }
+        setAppTitle(viewComfyState.appTitle || "ViewComfy");
     }, [viewComfyState.appTitle]);
+
+    useEffect(() => {
+        setAppImg(viewComfyState.appImg);
+    }, [viewComfyState.appImg]);
 
     // Pending indicator from localStorage
     const [hasPending, setHasPending] = useState<boolean>(false);
@@ -45,7 +48,7 @@ export function TopNav() {
         <nav className="flex items-center justify-between px-4 py-2 bg-background border-b gap-2">
 
             {!false ? (<div className="flex items-center">
-                <ViewComfyIconButton appTitle={appTitle} appImg={viewComfyState.appImg} />
+                <ViewComfyIconButton appTitle={appTitle} appImg={appImg} />
                 <span className="ml-2 text-lg font-semibold">{appTitle}</span>
             </div>) : (
                 <div className="flex items-center gap-2">

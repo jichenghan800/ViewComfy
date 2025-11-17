@@ -13,6 +13,16 @@ import { ImageComparisonProvider } from "@/components/comparison/image-compariso
 export default function AppContent() {
     const viewMode = process.env.NEXT_PUBLIC_VIEW_MODE === "true";
     const editorEnabled = process.env.NEXT_PUBLIC_EDITOR_ENABLED !== "false";
+    const [hydrated, setHydrated] = useState(false);
+
+    useEffect(() => {
+        setHydrated(true);
+    }, []);
+
+    // Avoid SSR/CSR mismatch when persisted state differs
+    if (!hydrated) {
+        return null;
+    }
 
     return (
         <TooltipProvider>

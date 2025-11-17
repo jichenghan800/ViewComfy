@@ -124,8 +124,8 @@ export function ViewComfyForm(args: {
 
                     <div className="flex flex-row gap-x-2 flex-1 min-h-0">
                         <div className='flex-col flex-1 items-start gap-4 flex mr-1 min-h-0'>
-                            <div id="inputs-form" className="flex flex-col w-full h-full">
-                                <ScrollArea className={!editMode ? "flex-1 px-[5px] pr-4 pb-24" : "flex-1 px-[5px] pr-4"}>
+                            <div id="inputs-form" className="flex flex-col w-full h-full min-h-[50vh]">
+                                <ScrollArea className="h-full flex-1 px-[5px] pr-4">
                                     <div className="grid w-full items-start gap-4">
                                         {editMode && (
                                             <div className="grid gap-2">
@@ -340,15 +340,17 @@ export function ViewComfyForm(args: {
                                         {advancedFieldArray.fields.length > 0 && (
                                             <AdvancedInputSection inputFieldArray={inputFieldArray} advancedFieldArray={advancedFieldArray} form={form} editMode={editMode} isLoading={isLoading} setShowEditDialog={setShowEditDialogInput} />
                                         )}
+                                        {!editMode && args.children && (
+                                            <div className="pt-6 pb-2 flex justify-center">
+                                                <div className="w-full max-w-xs">
+                                                    {args.children}
+                                                </div>
+                                            </div>
+                                        )}
                                     </div>
                                 </ScrollArea>
                             </div>
                         </div>
-                        {!editMode && (
-                            <div className="sticky bottom-0 mt-auto p-4 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-t z-10">
-                                {args.children}
-                            </div>
-                        )}
                         {editMode && (
                             <ScrollArea className="h-full flex-1 rounded-md px-[5px] pr-4">
                                 <div className="">
