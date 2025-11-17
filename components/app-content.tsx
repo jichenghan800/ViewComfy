@@ -7,14 +7,12 @@ import ViewComfyPage from "@/components/pages/view-comfy/view-comfy-page";
 import { ViewComfyProvider } from "@/app/providers/view-comfy-provider";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { DeployDialog } from "@/components/deploy/deploy-dialog";
 import { ImageComparisonProvider } from "@/components/comparison/image-comparison-provider";
 
 export default function AppContent() {
     const viewMode = process.env.NEXT_PUBLIC_VIEW_MODE === "true";
     const editorEnabled = process.env.NEXT_PUBLIC_EDITOR_ENABLED !== "false";
-    const [currentTab, setCurrentTab] = useState((viewMode || !editorEnabled) ? TabValue.Playground : TabValue.WorkflowApi);
-    const [deployWindow, setDeployWindow] = useState<boolean>(false);
+    const [currentTab, setCurrentTab] = useState((viewMode || !editorEnabled) ? TabValue.Playground : TabValue.Settings);
 
     // If a JSON file is dropped globally, switch to the editor tab so it can parse it.
     // The payload is stashed in sessionStorage by GlobalDndGuard.
@@ -22,7 +20,7 @@ export default function AppContent() {
     useEffect(() => {
         const handler = () => {
             if (editorEnabled) {
-                setCurrentTab(TabValue.WorkflowApi);
+                setCurrentTab(TabValue.Settings);
             }
         };
         if (typeof window !== "undefined") {
@@ -41,16 +39,15 @@ export default function AppContent() {
                 <div className="flex flex-col h-screen w-full overflow-x-auto overflow-y-hidden">
                     <TopNav />
                     <div className="flex flex-1 overflow-x-auto overflow-y-hidden">
-                        {(!viewMode && editorEnabled) && <Sidebar currentTab={currentTab} onTabChange={setCurrentTab} deployWindow={deployWindow} onDeployWindow={setDeployWindow} />}
+                        {(!viewMode && editorEnabled) && <Sidebar currentTab={currentTab} onTabChange={setCurrentTab} />}
                         <main className="flex-1 overflow-x-auto overflow-y-hidden">
                             <ImageComparisonProvider>
                             {currentTab === TabValue.Playground && <Suspense><PlaygroundPage /></Suspense>}
-                            {(currentTab === TabValue.WorkflowApi && editorEnabled) && <ViewComfyPage />}
+                            {(currentTab === TabValue.Settings && editorEnabled) && <ViewComfyPage />}
                             </ImageComparisonProvider>
                         </main>
                     </div>
                 </div>
-                <DeployDialog open={deployWindow} setOpen={setDeployWindow} />
                 <Toaster />
             </ViewComfyProvider>
         </TooltipProvider>

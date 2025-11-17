@@ -1,7 +1,6 @@
-import { SquareTerminal, LifeBuoy, FileJson, Cloud } from "lucide-react"
+import { SquareTerminal, Settings as SettingsIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { TooltipButton } from "@/components/ui/tooltip-button"
-import Link from "next/link";
 import { useMediaQuery } from "@/hooks/use-media-query"
 
 export enum TabValue {
@@ -12,14 +11,11 @@ export enum TabValue {
     Settings = 'settings',
     Help = 'help',
     Account = 'account',
-    WorkflowApi = 'workflow_api'
 }
 
 interface SidebarProps {
     currentTab: TabValue;
     onTabChange: (tab: TabValue) => void;
-    deployWindow: boolean;
-    onDeployWindow: (deployWindow: boolean) => void;
 }
 
 const SidebarButton = ({ icon, label, isActive, onClick, isSmallScreen }: { icon: React.ReactNode, label: string, isActive: boolean, onClick: () => void, isSmallScreen: boolean }) => {
@@ -46,7 +42,7 @@ const SidebarButton = ({ icon, label, isActive, onClick, isSmallScreen }: { icon
     )
 }
 
-export function Sidebar({ currentTab, onTabChange, deployWindow, onDeployWindow }: SidebarProps) {
+export function Sidebar({ currentTab, onTabChange }: SidebarProps) {
     const viewMode = process.env.NEXT_PUBLIC_VIEW_MODE === "true";
     const isSmallScreen = useMediaQuery("(max-width: 1024px)");
 
@@ -63,13 +59,6 @@ export function Sidebar({ currentTab, onTabChange, deployWindow, onDeployWindow 
                     />
                 ) : (
                     <>
-                        <SidebarButton
-                            icon={<FileJson className="size-5" />}
-                            label="Editor"
-                            isActive={currentTab === TabValue.WorkflowApi}
-                            onClick={() => onTabChange(TabValue.WorkflowApi)}
-                            isSmallScreen={isSmallScreen}
-                        />
                         {/* <PlaygroundButton currentTab={currentTab} onTabChange={onTabChange} /> */}
                         <SidebarButton
                             icon={<SquareTerminal className="size-5" />}
@@ -78,32 +67,24 @@ export function Sidebar({ currentTab, onTabChange, deployWindow, onDeployWindow 
                             onClick={() => onTabChange(TabValue.Playground)}
                             isSmallScreen={isSmallScreen}
                         />
-                        <SidebarButton
-                            icon={<Cloud className="size-5" />}
-                            label="Deploy"
-                            isActive={deployWindow === true}
-                            onClick={() => onDeployWindow(!deployWindow)}
-                            isSmallScreen={isSmallScreen}
-                        />
                     </>
                 )}
             </nav>
             <nav className="sticky bottom-0 p-2 bg-background border-t">
-                <Link href="https://github.com/ViewComfy/ViewComfy" target="_blank" rel="noopener noreferrer">
-                    {isSmallScreen ? (
-                        <TooltipButton
-                            icon={<LifeBuoy className="size-5" />}
-                            label="Help"
-                            tooltipContent="Help"
-                            variant="outline"
-                        />
-                    ) : (
-                        <Button variant="outline" className="w-full justify-start">
-                            <LifeBuoy className="size-5 mr-2" />
-                            Help
-                        </Button>
-                    )}
-                </Link>
+                {isSmallScreen ? (
+                    <TooltipButton
+                        icon={<SettingsIcon className="size-5" />}
+                        label="Settings"
+                        tooltipContent="Settings"
+                        variant="outline"
+                        onClick={() => onTabChange(TabValue.Settings)}
+                    />
+                ) : (
+                    <Button variant="outline" className="w-full justify-start" onClick={() => onTabChange(TabValue.Settings)}>
+                        <SettingsIcon className="size-5 mr-2" />
+                        Settings
+                    </Button>
+                )}
             </nav>
         </aside>
     )

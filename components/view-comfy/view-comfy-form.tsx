@@ -185,8 +185,8 @@ export function ViewComfyForm(args: {
                                                                     </TooltipTrigger>
                                                                     <TooltipContent className="max-w-[300px]">
                                                                         <p>
-                                                                            You can run your workflow on a cloud GPU by deploying it on ViewComfy first.
-                                                                            To get started, select deploy on the left hand side menu.
+                                                                            You can run your workflow on a cloud GPU by deploying it with the ViewComfy service.
+                                                                            Visit the deployment guide in our docs to provision hardware and obtain your endpoint.
                                                                         </p>
                                                                     </TooltipContent>
                                                                 </Tooltip>
