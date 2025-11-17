@@ -132,6 +132,7 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
             return titleA.localeCompare(titleB);
         });
     }, [viewComfyState.viewComfys]);
+    const hasWorkflows = sortedWorkflows.length > 0 && !!viewComfyState.currentViewComfy;
     const cancelActiveRun = useCallback(async (options?: { silentIfNone?: boolean }) => {
         if (typeof window === "undefined") {
             return false;
@@ -871,12 +872,12 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
     )
 }
 
-export default function PlaygroundPage() {
+export default function PlaygroundPage({ editorEnabled, onEdit }: { editorEnabled?: boolean; onEdit?: () => void }) {
     const userManagement = process.env.NEXT_PUBLIC_USER_MANAGEMENT === "true";
 
-    const content = !userManagement ? <PlaygroundWithoutAuth /> : (
+    const content = !userManagement ? <PlaygroundWithoutAuth editorEnabled={editorEnabled} onEdit={onEdit} /> : (
         <UserContentWrapper>
-            {(userId) => <PlaygroundWithAuth userId={userId} />}
+            {(userId) => <PlaygroundWithAuth userId={userId} editorEnabled={editorEnabled} onEdit={onEdit} />}
         </UserContentWrapper>
     );
 
