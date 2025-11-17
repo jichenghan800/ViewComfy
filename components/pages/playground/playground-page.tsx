@@ -1,7 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import {
     Settings,
-    History,
     Download,
     CircleX
 } from "lucide-react"
@@ -34,14 +33,11 @@ import {
     DialogTrigger,
 } from "@/components/ui/dialog"
 import { IUsePostPlayground } from "@/hooks/playground/interfaces";
-import { HistorySidebar } from "@/components/history-sidebar";
 import { Textarea } from "@/components/ui/textarea";
 import * as constants from "@/app/constants";
 import { useSocket } from "@/app/providers/socket-provider";
 import { ISetResults, S3FilesData } from "@/app/models/prompt-result";
 import { usePostPlaygroundUser } from "@/hooks/playground/use-post-playground-user";
-import { ComparisonButton } from "@/components/comparison/comparison-button";
-import { ComparisonDialog } from "@/components/comparison/comparison-dialog";
 import { SelectableImage } from "@/components/comparison/selectable-image";
 import { ImgComparisonSlider } from "@img-comparison-slider/react";
 import {
@@ -115,7 +111,6 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
     const [errorAlertDialog, setErrorAlertDialog] = useState<{ open: boolean, errorTitle: string | undefined, errorDescription: React.JSX.Element, onClose: () => void }>({ open: false, errorTitle: undefined, errorDescription: <></>, onClose: () => { } });
     const searchParams = useSearchParams();
     const appId = searchParams?.get("appId");
-    const [historySidebarOpen, setHistorySidebarOpen] = useState(false);
     const [textOutputEnabled, setTextOutputEnabled] = useState(false);
     const [showOutputFileName, setShowOutputFileName] = useState(false);
     const [permission, setPermission] = useState<"default" | "granted" | "denied">("default");
@@ -672,8 +667,6 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                         )}
                     </div>
                     <div className="flex items-center gap-2">
-                        <ComparisonButton />
-                        <ComparisonDialog />
                         <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
                             <DialogTrigger asChild>
                                 <Button
@@ -725,14 +718,6 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                                 </div>
                             </DialogContent>
                         </Dialog>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setHistorySidebarOpen(value => !value)}
-                        >
-                            <History className="h-4 w-4" />
-                            History
-                        </Button>
                     </div>
                 </div>
                 <div className="md:hidden w-full flex flex-col gap-2 px-4">
@@ -871,7 +856,6 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                                 </div>
                             </div>
                         </ScrollArea>
-                        <HistorySidebar open={historySidebarOpen} setOpen={setHistorySidebarOpen} />
                     </div>
                 </main>
                 <ErrorAlertDialog open={errorAlertDialog.open} errorTitle={errorAlertDialog.errorTitle} errorDescription={errorAlertDialog.errorDescription} onClose={errorAlertDialog.onClose} />
