@@ -1,7 +1,7 @@
 "use client"
 import { Sidebar, TabValue } from "@/components/sidebar";
 import { TopNav } from "@/components/top-nav"
-import { Suspense, useState, useEffect } from "react"
+import { Suspense, useState, useEffect, useRef } from "react"
 import PlaygroundPage from "@/components/pages/playground/playground-page";
 import ViewComfyPage from "@/components/pages/view-comfy/view-comfy-page";
 import { ViewComfyProvider, useViewComfy } from "@/app/providers/view-comfy-provider";
@@ -25,6 +25,7 @@ export default function AppContent() {
 function AppLayout({ viewMode, editorEnabled }: { viewMode: boolean; editorEnabled: boolean }) {
     const { viewComfyState } = useViewComfy();
     const [currentTab, setCurrentTab] = useState(viewMode || !editorEnabled ? TabValue.Playground : TabValue.Playground);
+    const fallbackForced = useRef(false);
 
     // Auto-open settings if there are no workflows yet (initial onboarding)
     useEffect(() => {
@@ -35,7 +36,11 @@ function AppLayout({ viewMode, editorEnabled }: { viewMode: boolean; editorEnabl
             return;
         }
         if (viewComfyState.viewComfys.length === 0 && currentTab === TabValue.Playground) {
+            fallbackForced.current = true;
             setCurrentTab(TabValue.Settings);
+        } else if (viewComfyState.viewComfys.length > 0 && fallbackForced.current && currentTab === TabValue.Settings) {
+            fallbackForced.current = false;
+            setCurrentTab(TabValue.Playground);
         }
     }, [currentTab, editorEnabled, viewMode, viewComfyState.viewComfys.length]);
 
