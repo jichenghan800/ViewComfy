@@ -87,16 +87,16 @@ const UserContentWrapper = dynamic(
 );
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-function PlaygroundWithAuth({ userId }: { userId: string | null }) {
+function PlaygroundWithAuth({ userId, editorEnabled, onEdit }: { userId: string | null, editorEnabled?: boolean; onEdit?: () => void }) {
     const { setLoading, ...params } = usePostPlaygroundUser();
     const { runningWorkflows, workflowsCompleted } = useWorkflowData();
 
-    return <PlaygroundPageContent {...{ ...params, runningWorkflows, setLoading, workflowsCompleted }} />;
+    return <PlaygroundPageContent {...{ ...params, runningWorkflows, setLoading, workflowsCompleted, editorEnabled, onEdit }} />;
 }
 
-function PlaygroundWithoutAuth() {
+function PlaygroundWithoutAuth({ editorEnabled, onEdit }: { editorEnabled?: boolean; onEdit?: () => void }) {
     const params = usePostPlayground();
-    return <PlaygroundPageContent {...{ ...params, runningWorkflows: [], workflowsCompleted: [] }} />;
+    return <PlaygroundPageContent {...{ ...params, runningWorkflows: [], workflowsCompleted: [], editorEnabled, onEdit }} />;
 }
 
 interface IPlaygroundPageContent {
@@ -105,9 +105,11 @@ interface IPlaygroundPageContent {
     setLoading: (loading: boolean) => void;
     runningWorkflows: IWorkflowHistoryModel[];
     workflowsCompleted: IWorkflowResult[];
+    editorEnabled?: boolean;
+    onEdit?: () => void;
 }
 
-function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, workflowsCompleted }: IPlaygroundPageContent) {
+function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, workflowsCompleted, editorEnabled, onEdit }: IPlaygroundPageContent) {
     const [results, setResults] = useState<IResults>({});
     const { viewComfyState, viewComfyStateDispatcher } = useViewComfy();
     const viewMode = process.env.NEXT_PUBLIC_VIEW_MODE === "true";
@@ -123,6 +125,13 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
     const [autoDownload, setAutoDownload] = useState<boolean>(false);
     const { toast } = useToast();
     const [queueInfo, setQueueInfo] = useState<{ reachable: boolean, queue: number, running: number, position: number, state: "running" | "queued" | "unknown", promptId?: string } | null>(null);
+    const sortedWorkflows = useMemo(() => {
+        return [...viewComfyState.viewComfys].sort((a, b) => {
+            const titleA = a.viewComfyJSON.title?.toLowerCase() || "";
+            const titleB = b.viewComfyJSON.title?.toLowerCase() || "";
+            return titleA.localeCompare(titleB);
+        });
+    }, [viewComfyState.viewComfys]);
     const cancelActiveRun = useCallback(async (options?: { silentIfNone?: boolean }) => {
         if (typeof window === "undefined") {
             return false;
@@ -135,11 +144,11 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                     description: "目前没有排队或执行中的生成任务。",
                 });
             }
-            setQueueInfo(null);
-            setLoading(false);
-            return false;
-        }
-        let responseData: { [key: string]: unknown } | null = null;
+                setQueueInfo(null);
+                setLoading(false);
+                return false;
+            }
+            let responseData: { [key: string]: unknown } | null = null;
         try {
             const res = await fetch(`/api/comfy/cancel?runId=${encodeURIComponent(rid)}`, { method: "POST" });
             try {
@@ -635,9 +644,15 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
         });
     }
 
-    if (!viewComfyState.currentViewComfy) {
+    if (!hasWorkflows) {
         return <>
-            <div className="flex flex-col h-screen">
+            <div className="flex flex-col h-full items-center justify-center gap-4 p-6 text-center">
+                <p className="text-sm text-muted-foreground">正在加载工作流…</p>
+                {editorEnabled && (
+                    <Button variant="outline" onClick={onEdit}>
+                        打开 Settings 导入/编辑工作流
+                    </Button>
+                )}
                 <ErrorAlertDialog open={errorAlertDialog.open} errorTitle={errorAlertDialog.errorTitle} errorDescription={errorAlertDialog.errorDescription} onClose={errorAlertDialog.onClose} />
             </div>
         </>;
@@ -718,7 +733,7 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                     </div>
                 </div>
                 <div className="md:hidden w-full flex pl-4 gap-x-2">
-                    <WorkflowSwitcher viewComfys={viewComfyState.viewComfys} currentViewComfy={viewComfyState.currentViewComfy} onSelectChange={onSelectChange} />
+                    <WorkflowSwitcher compact viewComfys={sortedWorkflows} currentViewComfy={viewComfyState.currentViewComfy} onSelectChange={onSelectChange} />
                     <Drawer>
                         <DrawerTrigger asChild>
                             <Button variant="ghost" size="icon" className="md:hidden self-bottom w-[85px] gap-1">
@@ -764,12 +779,10 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                     </Drawer>
                 </div>
                 <main className="grid overflow-hidden flex-1 gap-4 p-2 md:grid-cols-2 lg:grid-cols-3">
-                    <div className="relative hidden flex-col items-start gap-8 md:flex overflow-hidden">
-                        {viewComfyState.viewComfys.length > 0 && viewComfyState.currentViewComfy && (
-                            <div className="px-3 w-full">
-                                <WorkflowSwitcher viewComfys={viewComfyState.viewComfys} currentViewComfy={viewComfyState.currentViewComfy} onSelectChange={onSelectChange} />
-                            </div>
-                        )}
+                    <div className="relative hidden flex-col items-start gap-4 md:flex overflow-hidden">
+                        <div className="px-3 w-full">
+                            <WorkflowSwitcher compact viewComfys={sortedWorkflows} currentViewComfy={viewComfyState.currentViewComfy} onSelectChange={onSelectChange} />
+                        </div>
                         {viewComfyState.currentViewComfy && <PlaygroundForm viewComfyJSON={viewComfyState.currentViewComfy?.viewComfyJSON} onSubmit={onSubmit} loading={loading} />}
                     </div>
                     <div className="relative flex h-full min-h-[50vh] rounded-xl bg-muted/50 p-1 lg:col-span-2">

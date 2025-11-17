@@ -38,15 +38,15 @@ type PopoverTriggerProps = React.ComponentPropsWithoutRef<typeof PopoverTrigger>
 
 interface WorkflowSwitcherProps extends PopoverTriggerProps {
     viewComfys: IViewComfy[];
-    currentViewComfy: IViewComfy;
+    currentViewComfy?: IViewComfy;
     onSelectChange: (data: IViewComfy) => void;
-
+    compact?: boolean;
 }
 
-export default function WorkflowSwitcher({ className, currentViewComfy, viewComfys, onSelectChange }: WorkflowSwitcherProps) {
+export default function WorkflowSwitcher({ className, currentViewComfy, viewComfys, onSelectChange, compact = false }: WorkflowSwitcherProps) {
     const [open, setOpen] = React.useState(false);
     const [showNewTeamDialog, setShowNewTeamDialog] = React.useState(false);
-    const [currentWorkflow, setCurrentWorkflow] = React.useState<IViewComfy>(currentViewComfy);
+    const [currentWorkflow, setCurrentWorkflow] = React.useState<IViewComfy | undefined>(currentViewComfy);
 
     useEffect(() => {
         setCurrentWorkflow(currentViewComfy);
@@ -59,6 +59,35 @@ export default function WorkflowSwitcher({ className, currentViewComfy, viewComf
         },
     ];
 
+    if (compact) {
+        return (
+            <div className={cn("flex flex-col gap-2", className)}>
+                <div className="text-sm font-medium">Workflows</div>
+                <div className="flex flex-col gap-2">
+                    {viewComfys
+                        .slice()
+                        .sort((a, b) => a.viewComfyJSON.title.localeCompare(b.viewComfyJSON.title))
+                        .map((viewComfy) => {
+                            const isActive = currentWorkflow && currentWorkflow.viewComfyJSON.id === viewComfy.viewComfyJSON.id;
+                            return (
+                                <Button
+                                    key={viewComfy.viewComfyJSON.id}
+                                    variant={isActive ? "default" : "outline"}
+                                    className="w-full justify-between"
+                                    onClick={() => onSelectChange(viewComfy)}
+                                >
+                                    <span className="truncate text-left">{viewComfy.viewComfyJSON.title}</span>
+                                    <Badge variant={viewComfy.source === "server" ? "default" : "outline"}>
+                                        {viewComfy.source === "server" ? "Server" : "Local"}
+                                    </Badge>
+                                </Button>
+                            );
+                        })}
+                </div>
+            </div>
+        );
+    }
+
     return (
         <Dialog open={showNewTeamDialog} onOpenChange={setShowNewTeamDialog}>
             <Popover open={open} onOpenChange={setOpen}>
@@ -70,7 +99,7 @@ export default function WorkflowSwitcher({ className, currentViewComfy, viewComf
                         aria-label="Select a team"
                         className={cn("w-full max-w-[300px] justify-between", className)}
                     >
-                        {currentWorkflow.viewComfyJSON.title}
+                        {currentWorkflow?.viewComfyJSON.title}
                         <CaretSortIcon className="ml-auto h-4 w-4 shrink-0 opacity-50" />
                     </Button>
                 </PopoverTrigger>
