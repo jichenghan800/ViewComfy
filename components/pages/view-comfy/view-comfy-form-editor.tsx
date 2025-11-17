@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import 'react18-json-view/src/style.css'
-import { IViewComfyJSON, useViewComfy, type IViewComfyBase } from "@/app/providers/view-comfy-provider";
+import { ActionType, IViewComfyJSON, useViewComfy, type IViewComfyBase } from "@/app/providers/view-comfy-provider";
 import { useForm, useFieldArray } from 'react-hook-form';
 import { ViewComfyForm } from '@/components/view-comfy/view-comfy-form';
 import { ToastAction } from "@/components/ui/toast"
@@ -16,7 +16,7 @@ interface ViewComfyFormEditorProps {
 
 export default function ViewComfyFormEditor({ onSubmit, viewComfyJSON }: ViewComfyFormEditorProps) {
 
-    const { viewComfyState } = useViewComfy();
+    const { viewComfyState, viewComfyStateDispatcher } = useViewComfy();
     const { toast } = useToast();
 
     const [downloadJson, setDownloadJson] = useState<boolean>(false);
@@ -64,16 +64,9 @@ export default function ViewComfyFormEditor({ onSubmit, viewComfyJSON }: ViewCom
 
     async function submitOnCLick(data: IViewComfyBase) {
         onSubmit(data);
-        // Also persist to server as the active workflow to avoid losing config after restarts
-        try {
-            await saveServerViewComfyJSON(data);
-        } catch (e) {
-            // saveServerViewComfyJSON already toasts errors; ignore here
-        }
-
         toast({
             title: "Saved to Local",
-            description: "Local workflow storage updated. Use 'Save To Server' for global availability.",
+            description: "Workflow stored only on this device. Use 'Save To Server' to share with others.",
             duration: 3000,
             action: (
                 <ToastAction altText="ok">
@@ -94,12 +87,22 @@ export default function ViewComfyFormEditor({ onSubmit, viewComfyJSON }: ViewCom
     async function saveServerViewComfyJSON(data: any) {
         try {
             onSubmit(data);
-            const workflows = viewComfyState.viewComfys.map((item) => {
-                return {
+            const currentId = viewComfyState.currentViewComfy?.viewComfyJSON.id;
+            const workflows = viewComfyState.viewComfys
+                .filter((item) => item.source === "server" || item.viewComfyJSON.id === currentId)
+                .map((item) => ({
                     viewComfyJSON: { ...item.viewComfyJSON },
-                    workflowApiJSON: { ...item.workflowApiJSON }
-                }
-            });
+                    workflowApiJSON: { ...item.workflowApiJSON },
+                    source: "server" as const
+                }));
+
+            if (workflows.length === 0 && viewComfyState.currentViewComfy) {
+                workflows.push({
+                    viewComfyJSON: { ...viewComfyState.currentViewComfy.viewComfyJSON },
+                    workflowApiJSON: { ...viewComfyState.currentViewComfy.workflowApiJSON },
+                    source: "server"
+                });
+            }
 
             const payload: IViewComfyJSON = {
                 "file_type": "view_comfy",
@@ -107,7 +110,11 @@ export default function ViewComfyFormEditor({ onSubmit, viewComfyJSON }: ViewCom
                 "version": "0.0.1",
                 "appTitle": viewComfyState.appTitle || "",
                 "appImg": viewComfyState.appImg || "",
-                workflows
+                workflows: workflows.map(({ viewComfyJSON, workflowApiJSON }) => ({
+                    viewComfyJSON,
+                    workflowApiJSON,
+                    source: "server"
+                }))
             };
 
             const res = await fetch("/api/admin/workflows/save", {
@@ -119,6 +126,21 @@ export default function ViewComfyFormEditor({ onSubmit, viewComfyJSON }: ViewCom
                 const js = await res.json().catch(() => ({}));
                 throw new Error(js?.error || `Server responded ${res.status}`);
             }
+            const persistedIds = new Set(workflows.map((wf) => wf.viewComfyJSON.id));
+            viewComfyState.viewComfys.forEach((item) => {
+                if (persistedIds.has(item.viewComfyJSON.id)) {
+                    viewComfyStateDispatcher({
+                        type: ActionType.UPDATE_VIEW_COMFY,
+                        payload: {
+                            id: item.viewComfyJSON.id,
+                            viewComfy: {
+                                ...item,
+                                source: "server"
+                            }
+                        }
+                    });
+                }
+            });
             toast({
                 title: "Saved to Server",
                 description: "Active workflow updated. Open Playground to verify.",

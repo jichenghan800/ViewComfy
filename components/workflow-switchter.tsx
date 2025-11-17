@@ -105,9 +105,6 @@ export default function WorkflowSwitcher({ className, currentViewComfy, viewComf
                                                 <Badge variant={viewComfy.source === "server" ? "default" : "outline"}>
                                                     {viewComfy.source === "server" ? "Server" : "Local"}
                                                 </Badge>
-                                                <span>
-                                                    Inputs {viewComfy.viewComfyJSON.inputs.length} / Advanced {viewComfy.viewComfyJSON.advancedInputs.length}
-                                                </span>
                                             </div>
                                         </CommandItem>
                                     ))}

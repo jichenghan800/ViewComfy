@@ -123,14 +123,18 @@ function viewComfyReducer(state: IViewComfyState, action: Action): IViewComfySta
                         }
                         : item
                 ),
-                currentViewComfy: {
-                    ...action.payload.viewComfy,
-                    source: action.payload.viewComfy.source ?? state.currentViewComfy?.source ?? "local"
-                },
-                viewComfyDraft: {
-                    ...action.payload.viewComfy,
-                    source: action.payload.viewComfy.source ?? state.viewComfyDraft?.source ?? "local"
-                }
+                currentViewComfy: state.currentViewComfy && state.currentViewComfy.viewComfyJSON.id === action.payload.id
+                    ? {
+                        ...action.payload.viewComfy,
+                        source: action.payload.viewComfy.source ?? state.currentViewComfy?.source ?? "local"
+                    }
+                    : state.currentViewComfy,
+                viewComfyDraft: state.viewComfyDraft && state.viewComfyDraft.viewComfyJSON.id === action.payload.id
+                    ? {
+                        ...action.payload.viewComfy,
+                        source: action.payload.viewComfy.source ?? state.viewComfyDraft?.source ?? "local"
+                    }
+                    : state.viewComfyDraft
             };
         case ActionType.REMOVE_VIEW_COMFY: {
             const data = {
