@@ -11,22 +11,22 @@ import { useEffect } from "react";
 export default function GlobalDndGuard() {
   useEffect(() => {
     const onDragOver = (e: DragEvent) => {
-      // Prevent default browser behavior for any dragover to avoid navigation/replace
-      e.preventDefault();
       try {
-        if (e.dataTransfer) {
-          e.dataTransfer.dropEffect = "copy";
-        }
+        const dt = e.dataTransfer;
+        if (!dt) return;
+        const hasFiles = Array.from(dt.types || []).includes("Files");
+        if (!hasFiles) return;
+        const file = dt.files?.[0];
+        const name = file?.name?.toLowerCase() || "";
+        const isJson = file && (file.type === "application/json" || name.endsWith(".json"));
+        if (!isJson) return;
+        // Prevent default browser behavior only for JSON payloads so other drop targets remain functional
+        e.preventDefault();
+        dt.dropEffect = "copy";
       } catch { /* ignore */ }
     };
     const onDrop = (e: DragEvent) => {
-      // Prevent default browser navigation on any drop (files, links, text)
-      e.preventDefault();
-      // Do NOT stopPropagation so inner dropzones still receive the drop event
-
       try {
-        // Opportunistically capture JSON file drops globally so that
-        // even on non-editor pages we can redirect the payload to the editor.
         const dt = e.dataTransfer;
         if (!dt) return;
         const files = dt.files;
@@ -36,14 +36,14 @@ export default function GlobalDndGuard() {
         const name = file.name || "workflow.json";
         const isJson = file.type === "application/json" || name.toLowerCase().endsWith(".json");
         if (!isJson) return;
+        // Prevent default navigation only for JSON so other file drops pass through
+        e.preventDefault();
         const reader = new FileReader();
         reader.onload = () => {
           try {
             const text = String(reader.result || "");
-            // Persist once (session scoped) so that editor can pick it up after tab switch
             sessionStorage.setItem("vc:pendingJSONName", name);
             sessionStorage.setItem("vc:pendingJSON", text);
-            // Also dispatch a custom event to allow immediate reaction (e.g., switch tab)
             const ev = new CustomEvent("vc:pending-json", { detail: { name, text } });
             window.dispatchEvent(ev);
           } catch (err) {

@@ -287,11 +287,14 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
         };
         if (viewMode) {
             fetchViewComfy();
-        } else if (!viewComfyState.currentViewComfy) {
+        } else if (
+            !viewComfyState.currentViewComfy &&
+            viewComfyState.viewComfys.length === 0
+        ) {
             // Editor mode but no state (likely after refresh w/out persistence): try to hydrate from local view_comfy.json if present
             fetchViewComfy();
         }
-    }, [viewMode, viewComfyStateDispatcher, appId, viewComfyState.currentViewComfy]);
+    }, [viewMode, viewComfyStateDispatcher, appId, viewComfyState.currentViewComfy, viewComfyState.viewComfys.length]);
 
     // While loading (local run), poll status endpoint for Comfy queue info to show position
     useEffect(() => {

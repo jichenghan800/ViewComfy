@@ -72,22 +72,28 @@ export default function ViewComfyPage() {
     // and accept any *.json by piping to local setFile
     useEffect(() => {
         const onDragOver = (e: DragEvent) => {
-            if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes("Files")) {
+            if (!e.dataTransfer) return;
+            const hasFiles = Array.from(e.dataTransfer.types || []).includes("Files");
+            if (!hasFiles) return;
+            // Only block default navigation for JSON so other dropzones (e.g., image uploads) keep working
+            const first = e.dataTransfer.files?.[0];
+            const isJson = first && (first.type === "application/json" || first.name.toLowerCase().endsWith(".json"));
+            if (isJson) {
                 e.preventDefault();
-                e.stopPropagation();
             }
         };
         const onDrop = (e: DragEvent) => {
-            if (skipPendingDrop) return;
-            if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-                e.preventDefault();
-                e.stopPropagation();
-                const f = e.dataTransfer.files[0];
-                // Accept any JSON workflow file, ignore specific file names
-                if (f && (f.type === "application/json" || f.name.toLowerCase().endsWith(".json"))) {
-                    setFile(f);
-                }
+            if (skipPendingDrop || !e.dataTransfer || !e.dataTransfer.files || e.dataTransfer.files.length === 0) {
+                return;
             }
+            const f = e.dataTransfer.files[0];
+            const isJson = f && (f.type === "application/json" || f.name.toLowerCase().endsWith(".json"));
+            if (!isJson) {
+                // Let non-JSON drops reach nested dropzones (e.g., image upload) without interruption
+                return;
+            }
+            e.preventDefault();
+            setFile(f);
         };
         window.addEventListener("dragover", onDragOver, { capture: true });
         window.addEventListener("drop", onDrop, { capture: true });

@@ -864,6 +864,7 @@ function FormMediaInput(args: { input: IInputForm, field: any, editMode?: boolea
     const handleDropReplace = (event: DragEvent<HTMLDivElement>) => {
         event.preventDefault();
         event.stopPropagation();
+        event.nativeEvent.stopImmediatePropagation?.();
         setIsDragOver(false);
         const file = event.dataTransfer?.files?.[0];
         if (file && isValidFile(file)) {
@@ -874,12 +875,14 @@ function FormMediaInput(args: { input: IInputForm, field: any, editMode?: boolea
     const handleDragOver = (event: DragEvent<HTMLDivElement>) => {
         event.preventDefault();
         event.stopPropagation();
+        event.nativeEvent.stopImmediatePropagation?.();
         setIsDragOver(true);
     };
 
     const handleDragLeave = (event: DragEvent<HTMLDivElement>) => {
         event.preventDefault();
         event.stopPropagation();
+        event.nativeEvent.stopImmediatePropagation?.();
         setIsDragOver(false);
     };
 
@@ -911,7 +914,7 @@ function FormMediaInput(args: { input: IInputForm, field: any, editMode?: boolea
                                 <>
                                     <div
                                         className={cn(
-                                            "w-full min-h-[260px] max-h-[420px] flex items-center justify-center overflow-hidden border rounded-md relative bg-muted/30 transition-all",
+                                            "w-full min-h-[260px] max-h-[80vh] flex items-center justify-center border rounded-md relative bg-muted/30 transition-all",
                                             isDragOver && "ring-2 ring-primary border-transparent"
                                         )}
                                         onDragOver={handleDragOver}
@@ -919,11 +922,11 @@ function FormMediaInput(args: { input: IInputForm, field: any, editMode?: boolea
                                         onDragLeave={handleDragLeave}
                                         onDrop={handleDropReplace}
                                     >
-                                        <SelectableImage imageUrl={media.src} className="w-full h-full flex items-center justify-center">
+                                        <SelectableImage imageUrl={media.src} className="relative w-full h-full flex items-center justify-center">
                                             <img
                                                 src={media.src}
                                                 alt={media.name}
-                                                className="w-full h-full object-contain"
+                                                className="max-h-[80vh] max-w-full h-auto w-auto object-contain"
                                             />
                                         </SelectableImage>
                                         {isDragOver && (
@@ -1130,11 +1133,11 @@ function FormMaskInput(args: { input: IInputForm, field: any, editMode?: boolean
                 <FormControl>
                     {media.src ? (
                         <div key={input.id} className="flex flex-col w-full gap-2">
-                            <SelectableImage imageUrl={getDisplayImg()} className="w-full min-h-[220px] max-h-[420px] flex items-center justify-center overflow-hidden border rounded-md relative bg-muted/30">
+                            <SelectableImage imageUrl={getDisplayImg()} className="relative w-full min-h-[220px] max-h-[80vh] flex items-center justify-center border rounded-md bg-muted/30">
                                 <img
                                     src={getDisplayImg()}
                                     alt={media.name}
-                                    className="w-full h-full object-contain"
+                                    className="max-h-[80vh] max-w-full h-auto w-auto object-contain"
                                 />
                             </SelectableImage>
                             <div className="flex flex-row items-center gap-2">
