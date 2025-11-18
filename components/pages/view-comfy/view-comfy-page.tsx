@@ -23,7 +23,7 @@ export default function ViewComfyPage() {
 
     const [file, setFile] = useState<File | null>(null);
     const [skipPendingDrop, setSkipPendingDrop] = useState(false);
-    const { viewComfyState, viewComfyStateDispatcher, wasRestoredFromPersistence, setWasRestoredFromPersistence } = useViewComfy();
+    const { viewComfyState, viewComfyStateDispatcher, wasRestoredFromPersistence, setWasRestoredFromPersistence, setSuppressPersistence } = useViewComfy();
     const [errorDialog, setErrorDialog] = useState<{ open: boolean, error: Error | undefined }>({ open: false, error: undefined });
     const [viewJSON] = useState<boolean>(false);
     const [showRestoredNotification, setShowRestoredNotification] = useState<boolean>(false);
@@ -143,9 +143,12 @@ export default function ViewComfyPage() {
     // reset skip flag shortly after Add Workflow to allow real drops
     useEffect(() => {
         if (!skipPendingDrop) return;
-        const t = setTimeout(() => setSkipPendingDrop(false), 800);
+        const t = setTimeout(() => {
+            setSkipPendingDrop(false);
+            setSuppressPersistence(false);
+        }, 800);
         return () => clearTimeout(t);
-    }, [skipPendingDrop]);
+    }, [skipPendingDrop, setSuppressPersistence]);
 
     useEffect(() => {
         if (file) {
@@ -172,6 +175,7 @@ export default function ViewComfyPage() {
                             payload: { viewComfyJSON: workflowAPItoViewComfy(parsed), workflowApiJSON: parsed, file, source: "local" }
                         });
                     }
+                    setSuppressPersistence(false);
                 } catch (error) {
                     console.error('Error parsing JSON:', error);
                     setErrorDialog({ open: true, error: error as Error });
@@ -179,13 +183,14 @@ export default function ViewComfyPage() {
                         type: ActionType.SET_VIEW_COMFY_DRAFT,
                         payload: undefined
                     });
+                    setSuppressPersistence(false);
                 } finally {
                     setFile(null);
                 }
             };
             reader.readAsText(file);
         }
-    }, [file, viewComfyStateDispatcher]);
+    }, [file, viewComfyStateDispatcher, setSuppressPersistence]);
 
 
     const getDropZoneText = () => {
@@ -209,6 +214,7 @@ export default function ViewComfyPage() {
                 type: ActionType.REMOVE_VIEW_COMFY,
                 payload: viewComfyState.currentViewComfy,
             });
+            setSuppressPersistence(false);
         }
     }
 
@@ -256,8 +262,11 @@ export default function ViewComfyPage() {
     }
 
     const addWorkflowOnClick = () => {
+        setSuppressPersistence(true);
         setSkipPendingDrop(true);
         setFile(null);
+        sessionStorage.removeItem("vc:pendingJSON");
+        sessionStorage.removeItem("vc:pendingJSONName");
         return viewComfyStateDispatcher({
             type: ActionType.RESET_CURRENT_AND_DRAFT_VIEW_COMFY,
             payload: undefined
