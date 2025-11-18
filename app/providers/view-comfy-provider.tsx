@@ -221,6 +221,8 @@ function viewComfyReducer(state: IViewComfyState, action: Action): IViewComfySta
 interface ViewComfyContextType {
     viewComfyState: IViewComfyState;
     viewComfyStateDispatcher: Dispatch<Action>;
+    suppressPersistence: boolean;
+    setSuppressPersistence: (value: boolean) => void;
     // Utility functions for managing persistence
     clearPersistedWorkflows: () => void;
     hasPersistedWorkflows: () => boolean;
@@ -288,6 +290,8 @@ export function ViewComfyProvider({ children }: { children: ReactNode }) {
             value={{
                 viewComfyState,
                 viewComfyStateDispatcher: dispatch,
+                suppressPersistence,
+                setSuppressPersistence,
                 clearPersistedWorkflows,
                 hasPersistedWorkflows,
                 wasRestoredFromPersistence,
