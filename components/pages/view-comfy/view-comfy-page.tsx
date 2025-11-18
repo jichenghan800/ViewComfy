@@ -22,6 +22,7 @@ import { RestoredWorkflowNotification } from '@/components/ui/restored-workflow-
 export default function ViewComfyPage() {
 
     const [file, setFile] = useState<File | null>(null);
+    const [skipPendingDrop, setSkipPendingDrop] = useState(false);
     const { viewComfyState, viewComfyStateDispatcher, wasRestoredFromPersistence, setWasRestoredFromPersistence } = useViewComfy();
     const [errorDialog, setErrorDialog] = useState<{ open: boolean, error: Error | undefined }>({ open: false, error: undefined });
     const [viewJSON] = useState<boolean>(false);
@@ -105,11 +106,15 @@ export default function ViewComfyPage() {
             if (typeof window !== "undefined") {
                 const pending = sessionStorage.getItem("vc:pendingJSON");
                 const name = sessionStorage.getItem("vc:pendingJSONName") || "workflow.json";
-                if (pending) {
+                if (pending && !skipPendingDrop) {
                     const f = new File([pending], name, { type: "application/json", lastModified: Date.now() });
                     setFile(f);
                     sessionStorage.removeItem("vc:pendingJSON");
                     sessionStorage.removeItem("vc:pendingJSONName");
+                } else if (pending && skipPendingDrop) {
+                    sessionStorage.removeItem("vc:pendingJSON");
+                    sessionStorage.removeItem("vc:pendingJSONName");
+                    setSkipPendingDrop(false);
                 }
             }
         } catch { /* ignore */ }
@@ -132,7 +137,7 @@ export default function ViewComfyPage() {
                 window.removeEventListener("vc:pending-json", onPend as EventListener);
             }
         };
-    }, []);
+    }, [skipPendingDrop]);
 
     useEffect(() => {
         if (file) {
@@ -243,6 +248,8 @@ export default function ViewComfyPage() {
     }
 
     const addWorkflowOnClick = () => {
+        setSkipPendingDrop(true);
+        setFile(null);
         return viewComfyStateDispatcher({
             type: ActionType.RESET_CURRENT_AND_DRAFT_VIEW_COMFY,
             payload: undefined

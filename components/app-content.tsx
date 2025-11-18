@@ -60,8 +60,16 @@ function AppLayout({ viewMode, editorEnabled }: { viewMode: boolean; editorEnabl
                     {(!viewMode && editorEnabled) && <Sidebar currentTab={currentTab} onTabChange={setCurrentTab} />}
                     <main className="flex-1 overflow-x-auto overflow-y-hidden">
                         <ImageComparisonProvider>
-                            {currentTab === TabValue.Playground && <Suspense><PlaygroundPage editorEnabled={editorEnabled} onEdit={() => setCurrentTab(TabValue.Settings)} /></Suspense>}
-                            {(currentTab === TabValue.Settings && editorEnabled) && <ViewComfyPage />}
+                            <div className={currentTab === TabValue.Playground ? "h-full" : "hidden h-full"}>
+                                <Suspense>
+                                    <PlaygroundPage editorEnabled={editorEnabled} onEdit={() => setCurrentTab(TabValue.Settings)} />
+                                </Suspense>
+                            </div>
+                            {editorEnabled && (
+                                <div className={currentTab === TabValue.Settings ? "h-full" : "hidden h-full"}>
+                                    <ViewComfyPage />
+                                </div>
+                            )}
                         </ImageComparisonProvider>
                     </main>
                 </div>

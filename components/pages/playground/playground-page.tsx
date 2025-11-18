@@ -674,27 +674,11 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                             {(Object.keys(results).length > 0) && (
                                 <div className="absolute right-3 top-3 flex gap-2 items-center">
                                     <Badge variant="outline">Output</Badge>
-                                    {(loading || runningWorkflows.length > 0) && (
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            onClick={() => cancelActiveRun({ silentIfNone: true })}
-                                        >
-                                            Cancel
-                                        </Button>
-                                    )}
                                 </div>
                             )}
                             {(Object.keys(results).length === 0 && (loading || runningWorkflows.length > 0)) && (
                                 <div className="absolute right-3 top-3 flex gap-2 items-center">
                                     <Badge variant="outline">Generating</Badge>
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() => cancelActiveRun({ silentIfNone: true })}
-                                    >
-                                        Cancel
-                                    </Button>
                                 </div>
                             )}
                             <div className="flex-1 h-full p-4 flex overflow-y-auto">

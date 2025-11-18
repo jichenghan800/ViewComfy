@@ -57,27 +57,7 @@ export function TopNav() {
                 </div>
             )}
             <div className="flex items-center gap-2">
-                {hasPending && (
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={async () => {
-                            try {
-                                if (typeof window !== "undefined") {
-                                    const rid = window.localStorage.getItem("vc:pendingRunId");
-                                    if (rid) {
-                                        await fetch(`/api/comfy/cancel?runId=${encodeURIComponent(rid)}`, { method: "POST" });
-                                    }
-                                    window.localStorage.removeItem("vc:pendingRunId");
-                                    window.localStorage.removeItem("vc:pendingRunAt");
-                                    setHasPending(false);
-                                }
-                            } catch { /* ignore */ }
-                        }}
-                    >
-                        Cancel
-                    </Button>
-                )}
+                {hasPending && null}
                 <ModeToggle />
                 {userManagementEnabled && (
                     // <UserNav />
