@@ -23,6 +23,7 @@ export default function ViewComfyPage() {
 
     const [file, setFile] = useState<File | null>(null);
     const [skipPendingDrop, setSkipPendingDrop] = useState(false);
+    const [skipPendingDrop, setSkipPendingDrop] = useState(false);
     const { viewComfyState, viewComfyStateDispatcher, wasRestoredFromPersistence, setWasRestoredFromPersistence } = useViewComfy();
     const [errorDialog, setErrorDialog] = useState<{ open: boolean, error: Error | undefined }>({ open: false, error: undefined });
     const [viewJSON] = useState<boolean>(false);
@@ -78,6 +79,7 @@ export default function ViewComfyPage() {
             }
         };
         const onDrop = (e: DragEvent) => {
+            if (skipPendingDrop) return;
             if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
                 e.preventDefault();
                 e.stopPropagation();
@@ -98,7 +100,7 @@ export default function ViewComfyPage() {
             document.removeEventListener("dragover", onDragOver, { capture: true } as EventListenerOptions);
             document.removeEventListener("drop", onDrop, { capture: true } as EventListenerOptions);
         };
-    }, []);
+    }, [skipPendingDrop]);
 
     // Pick up globally dropped JSON (stashed in sessionStorage by GlobalDndGuard)
     useEffect(() => {
@@ -114,16 +116,12 @@ export default function ViewComfyPage() {
                 } else if (pending && skipPendingDrop) {
                     sessionStorage.removeItem("vc:pendingJSON");
                     sessionStorage.removeItem("vc:pendingJSONName");
-                    setSkipPendingDrop(false);
                 }
             }
         } catch { /* ignore */ }
         const onPend = (e: Event) => {
             try {
-                if (skipPendingDrop) {
-                    setSkipPendingDrop(false);
-                    return;
-                }
+                if (skipPendingDrop) return;
                 const anyEv = e as CustomEvent<{ name: string, text: string }>;
                 const text = anyEv?.detail?.text;
                 const name = anyEv?.detail?.name || "workflow.json";
@@ -141,6 +139,13 @@ export default function ViewComfyPage() {
                 window.removeEventListener("vc:pending-json", onPend as EventListener);
             }
         };
+    }, [skipPendingDrop]);
+
+    // reset skip flag shortly after Add Workflow to allow real drops
+    useEffect(() => {
+        if (!skipPendingDrop) return;
+        const t = setTimeout(() => setSkipPendingDrop(false), 800);
+        return () => clearTimeout(t);
     }, [skipPendingDrop]);
 
     useEffect(() => {
