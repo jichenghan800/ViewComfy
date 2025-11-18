@@ -78,7 +78,7 @@ function ViewComfyIconButton({ appTitle, appImg }: { appTitle?: string, appImg?:
                 <Image
                     src={src}
                     alt={appTitle || ""}
-                    className="object-contain"
+                    className="object-contain h-auto w-auto"
                     width={120}
                     height={34}
                 />
