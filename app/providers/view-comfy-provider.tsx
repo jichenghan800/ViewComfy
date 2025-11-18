@@ -264,9 +264,10 @@ export function ViewComfyProvider({ children }: { children: ReactNode }) {
     const [viewComfyState, dispatch] = useReducer(viewComfyReducer, initialState);
     const [wasRestoredFromPersistence, setWasRestoredFromPersistence] = useState(restored);
     const [isInitialized] = useState(true);
+    const [suppressPersistence, setSuppressPersistence] = useState(false);
 
     // Auto-save state to localStorage whenever it changes (but not on initial load)
-    useViewComfyPersistence(viewComfyState, isInitialized);
+    useViewComfyPersistence(viewComfyState, isInitialized && !suppressPersistence);
 
     const clearPersistedWorkflows = () => {
         clearPersistedState();
