@@ -120,6 +120,10 @@ export default function ViewComfyPage() {
         } catch { /* ignore */ }
         const onPend = (e: Event) => {
             try {
+                if (skipPendingDrop) {
+                    setSkipPendingDrop(false);
+                    return;
+                }
                 const anyEv = e as CustomEvent<{ name: string, text: string }>;
                 const text = anyEv?.detail?.text;
                 const name = anyEv?.detail?.name || "workflow.json";
