@@ -88,20 +88,20 @@ export default function ViewComfyFormEditor({ onSubmit, viewComfyJSON }: ViewCom
         try {
             onSubmit(data);
             const currentId = viewComfyState.currentViewComfy?.viewComfyJSON.id;
-            const workflows = viewComfyState.viewComfys
-                .filter((item) => item.source === "server" || item.viewComfyJSON.id === currentId)
-                .map((item) => ({
-                    viewComfyJSON: { ...item.viewComfyJSON },
-                    workflowApiJSON: { ...item.workflowApiJSON },
-                    source: "server" as const
-                }));
+            // Server save represents the single source of truth; sync all local workflows as server-sourced
+            const normalizedWorkflows = viewComfyState.viewComfys.map((item) => ({
+                viewComfyJSON: { ...item.viewComfyJSON },
+                workflowApiJSON: { ...item.workflowApiJSON },
+                source: "server" as const
+            }));
 
-            if (workflows.length === 0 && viewComfyState.currentViewComfy) {
-                workflows.push({
-                    viewComfyJSON: { ...viewComfyState.currentViewComfy.viewComfyJSON },
-                    workflowApiJSON: { ...viewComfyState.currentViewComfy.workflowApiJSON },
-                    source: "server"
-                });
+            const workflows = [...normalizedWorkflows];
+            if (currentId) {
+                const index = workflows.findIndex(w => w.viewComfyJSON.id === currentId);
+                if (index > 0) {
+                    const [currentWorkflow] = workflows.splice(index, 1);
+                    workflows.unshift(currentWorkflow);
+                }
             }
 
             const payload: IViewComfyJSON = {
@@ -126,24 +126,14 @@ export default function ViewComfyFormEditor({ onSubmit, viewComfyJSON }: ViewCom
                 const js = await res.json().catch(() => ({}));
                 throw new Error(js?.error || `Server responded ${res.status}`);
             }
-            const persistedIds = new Set(workflows.map((wf) => wf.viewComfyJSON.id));
-            viewComfyState.viewComfys.forEach((item) => {
-                if (persistedIds.has(item.viewComfyJSON.id)) {
-                    viewComfyStateDispatcher({
-                        type: ActionType.UPDATE_VIEW_COMFY,
-                        payload: {
-                            id: item.viewComfyJSON.id,
-                            viewComfy: {
-                                ...item,
-                                source: "server"
-                            }
-                        }
-                    });
-                }
+            // After successful save, hydrate local state from the same payload and mark as server
+            viewComfyStateDispatcher({
+                type: ActionType.INIT_VIEW_COMFY,
+                payload
             });
             toast({
                 title: "Saved to Server",
-                description: "Active workflow updated. Open Playground to verify.",
+                description: "Server version synced locally and set as active.",
                 duration: 3000,
                 action: (
                     <ToastAction altText="ok">
