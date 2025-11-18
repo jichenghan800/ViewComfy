@@ -1004,6 +1004,7 @@ function FormMaskInput(args: { input: IInputForm, field: any, editMode?: boolean
         src: "",
         name: "",
     });
+    const [isDragOverReplace, setIsDragOverReplace] = useState(false);
 
     const onSaveMask = (mask: File | undefined) => {
         setMaskFile(mask);
@@ -1133,13 +1134,55 @@ function FormMaskInput(args: { input: IInputForm, field: any, editMode?: boolean
                 <FormControl>
                     {media.src ? (
                         <div key={input.id} className="flex flex-col w-full gap-2">
-                            <SelectableImage imageUrl={getDisplayImg()} className="relative w-full min-h-[220px] max-h-[80vh] flex items-center justify-center border rounded-md bg-muted/30">
-                                <img
-                                    src={getDisplayImg()}
-                                    alt={media.name}
-                                    className="max-h-[80vh] max-w-full h-auto w-auto object-contain"
-                                />
-                            </SelectableImage>
+                            <div
+                                className={cn(
+                                    "relative w-full min-h-[220px] max-h-[80vh] flex items-center justify-center border rounded-md bg-muted/30 transition-all",
+                                    isDragOverReplace && "ring-2 ring-primary border-transparent"
+                                )}
+                                onDragOver={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    e.nativeEvent.stopImmediatePropagation?.();
+                                    setIsDragOverReplace(true);
+                                }}
+                                onDragEnter={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    e.nativeEvent.stopImmediatePropagation?.();
+                                    setIsDragOverReplace(true);
+                                }}
+                                onDragLeave={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    e.nativeEvent.stopImmediatePropagation?.();
+                                    setIsDragOverReplace(false);
+                                }}
+                                onDrop={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    e.nativeEvent.stopImmediatePropagation?.();
+                                    setIsDragOverReplace(false);
+                                    const file = e.dataTransfer?.files?.[0];
+                                    const ext = file?.name?.split(".").pop()?.toLowerCase() || "";
+                                    if (file && fileExtensions.includes(ext)) {
+                                        setFileInput(file);
+                                        setMaskFile(undefined);
+                                    }
+                                }}
+                            >
+                                <SelectableImage imageUrl={getDisplayImg()} className="relative w-full h-full flex items-center justify-center">
+                                    <img
+                                        src={getDisplayImg()}
+                                        alt={media.name}
+                                        className="max-h-[80vh] max-w-full h-auto w-auto object-contain"
+                                    />
+                                </SelectableImage>
+                                {isDragOverReplace && (
+                                    <div className="absolute inset-0 bg-background/65 text-sm text-muted-foreground flex items-center justify-center">
+                                        拖拽新图片以替换当前图片
+                                    </div>
+                                )}
+                            </div>
                             <div className="flex flex-row items-center gap-2">
                                 <Button
                                     type="button"
