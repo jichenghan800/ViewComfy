@@ -744,6 +744,9 @@ export default function PlaygroundPage({ editorEnabled, onEdit }: { editorEnable
     return content;
 }
 
+const OUTPUT_PREVIEW_FRAME =
+    "w-full aspect-video rounded-md border bg-muted flex items-center justify-center overflow-hidden transition-transform hover:scale-105 hover:cursor-pointer";
+
 export function ImageDialog({ output, showOutputFileName }: { output: { file: File | S3FilesData, url: string }, showOutputFileName: boolean }) {
     const backgroundColor = "black";
     const scaleUp = false;
@@ -812,12 +815,14 @@ export function ImageDialog({ output, showOutputFileName }: { output: { file: Fi
     return (
         <Dialog>
             <DialogTrigger asChild>
-                <img
-                    key={output.url}
-                    src={output.url}
-                    alt={`${output.url}`}
-                    className={cn("w-full max-h-64 h-auto object-contain rounded-md transition-all hover:scale-105 hover:cursor-pointer")}
-                />
+                <div className={OUTPUT_PREVIEW_FRAME}>
+                    <img
+                        key={output.url}
+                        src={output.url}
+                        alt={`${output.url}`}
+                        className="h-full w-full object-contain"
+                    />
+                </div>
             </DialogTrigger>
             {showOutputFileName && parseFileName(output.file instanceof S3FilesData ? output.file.filename : output.file.name)}
             <DialogContent className="max-w-fit max-h-[90vh] border-0 p-0 bg-transparent [&>button]:bg-background [&>button]:border [&>button]:border-border [&>button]:rounded-full [&>button]:p-1 [&>button]:shadow-md">
@@ -874,7 +879,9 @@ export function VideoDialog({ output }: { output: IOutput }) {
                     key={output.url}
                     src={output.url}
                     controls
-                    wrapperClassName="hover:cursor-pointer"
+                    rounded={false}
+                    wrapperClassName={OUTPUT_PREVIEW_FRAME}
+                    videoClassName="h-full w-full object-contain"
                 />
             </DialogTrigger>
             <DialogContent className="max-w-fit max-h-[90vh] border-0 p-0 bg-transparent [&>button]:bg-background [&>button]:border [&>button]:border-border [&>button]:rounded-full [&>button]:p-1 [&>button]:shadow-md">
