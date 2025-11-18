@@ -23,7 +23,6 @@ export default function ViewComfyPage() {
 
     const [file, setFile] = useState<File | null>(null);
     const [skipPendingDrop, setSkipPendingDrop] = useState(false);
-    const [skipPendingDrop, setSkipPendingDrop] = useState(false);
     const { viewComfyState, viewComfyStateDispatcher, wasRestoredFromPersistence, setWasRestoredFromPersistence } = useViewComfy();
     const [errorDialog, setErrorDialog] = useState<{ open: boolean, error: Error | undefined }>({ open: false, error: undefined });
     const [viewJSON] = useState<boolean>(false);
