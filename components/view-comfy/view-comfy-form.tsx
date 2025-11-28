@@ -284,13 +284,21 @@ export function ViewComfyForm(args: {
                                                                                     e.preventDefault();
                                                                                     e.stopPropagation();
                                                                                     try {
-                                                                                        const group = inputFieldArray.fields[index] as unknown as Record<string, unknown>;
-                                                                                        if (!group) return;
-                                                                                        // strip RHF internal id
-                                                                                        // eslint-disable-next-line @typescript-eslint/no-unused-vars
-                                                                                        const { id, ...rest } = group as { id?: string } & Record<string, unknown>;
-                                                                                        advancedFieldArray.append(rest as unknown as never);
-                                                                                        inputFieldArray.remove(index);
+                                                                                        const basic = structuredClone(form.getValues("inputs") || []);
+                                                                                        const advanced = structuredClone(form.getValues("advancedInputs") || []);
+                                                                                        const [moved] = basic.splice(index, 1);
+                                                                                        if (!moved) return;
+                                                                                        // strip RHF internal ids on group and nested inputs
+                                                                                        const { id, inputs, ...rest } = moved as { id?: string; inputs?: Array<Record<string, unknown>> } & Record<string, unknown>;
+                                                                                        const cleanedInputs = (inputs || []).map((inp) => {
+                                                                                            const { id: _nid, ...nrest } = inp as { id?: string } & Record<string, unknown>;
+                                                                                            return nrest;
+                                                                                        });
+                                                                                        advanced.unshift({ ...rest, inputs: cleanedInputs });
+                                                                                        form.setValue("inputs", basic, { shouldDirty: true });
+                                                                                        form.setValue("advancedInputs", advanced, { shouldDirty: true });
+                                                                                        inputFieldArray.replace(basic as unknown as never[]);
+                                                                                        advancedFieldArray.replace(advanced as unknown as never[]);
                                                                                     } catch (err) {
                                                                                         console.error("Failed to move to advanced inputs", err);
                                                                                     }
@@ -548,13 +556,20 @@ function AdvancedInputSection(args: {
                                                         e.preventDefault();
                                                         e.stopPropagation();
                                                         try {
-                                                            const group = advancedFieldArray.fields[index] as unknown as Record<string, unknown>;
-                                                            if (!group) return;
-                                                            // strip RHF internal id
-                                                            // eslint-disable-next-line @typescript-eslint/no-unused-vars
-                                                            const { id, ...rest } = group as { id?: string } & Record<string, unknown>;
-                                                            inputFieldArray.append(rest as unknown as never);
-                                                            advancedFieldArray.remove(index);
+                                                            const basic = structuredClone(form.getValues("inputs") || []);
+                                                            const advanced = structuredClone(form.getValues("advancedInputs") || []);
+                                                            const [moved] = advanced.splice(index, 1);
+                                                            if (!moved) return;
+                                                            const { id, inputs, ...rest } = moved as { id?: string; inputs?: Array<Record<string, unknown>> } & Record<string, unknown>;
+                                                            const cleanedInputs = (inputs || []).map((inp) => {
+                                                                const { id: _nid, ...nrest } = inp as { id?: string } & Record<string, unknown>;
+                                                                return nrest;
+                                                            });
+                                                            basic.push({ ...rest, inputs: cleanedInputs });
+                                                            form.setValue("inputs", basic, { shouldDirty: true });
+                                                            form.setValue("advancedInputs", advanced, { shouldDirty: true });
+                                                            inputFieldArray.replace(basic as unknown as never[]);
+                                                            advancedFieldArray.replace(advanced as unknown as never[]);
                                                         } catch (err) {
                                                             console.error("Failed to move to basic inputs", err);
                                                         }
@@ -673,37 +688,45 @@ function InputFieldToUI(args: {
 }) {
     const { input, field, editMode, remove, index, setShowEditDialog } = args;
 
-    if (input.valueType === "long-text") {
+    let effectiveType = input.valueType;
+    if (
+        effectiveType === "string" &&
+        (input.key?.includes("TextInput_") || input.title?.toLowerCase().includes("text input"))
+    ) {
+        effectiveType = "long-text";
+    }
+
+    if (effectiveType === "long-text") {
         return (
             <FormTextAreaInput input={input} field={field} editMode={editMode} remove={remove} index={index} setShowEditDialog={setShowEditDialog} />
         )
     }
 
-    if (input.valueType === "boolean") {
+    if (effectiveType === "boolean") {
         return (
             <FormCheckboxInput input={input} field={field} editMode={editMode} remove={remove} index={index} setShowEditDialog={setShowEditDialog} />
         )
     }
 
-    if (input.valueType === "video" || input.valueType === "image" || input.valueType === "audio") {
+    if (effectiveType === "video" || effectiveType === "image" || effectiveType === "audio") {
         return (
             <FormMediaInput input={input} field={field} editMode={editMode} remove={remove} index={index} setShowEditDialog={setShowEditDialog} />
         )
     }
 
-    if (input.valueType === "image-mask") {
+    if (effectiveType === "image-mask") {
         return (
             <FormMaskInput input={input} field={field} editMode={editMode} remove={remove} index={index} setShowEditDialog={setShowEditDialog} />
         )
     }
 
-    if (input.valueType === "seed" || input.valueType === "noise_seed" || input.valueType === "rand_seed") {
+    if (effectiveType === "seed" || effectiveType === "noise_seed" || effectiveType === "rand_seed") {
         return (
             <FormSeedInput input={input} field={field} editMode={editMode} remove={remove} index={index} setShowEditDialog={setShowEditDialog} />
         )
     }
 
-    if (input.valueType === "select") {
+    if (effectiveType === "select") {
         if (input.options && input.options.length < 6) {
             return (
                 <FormSelectInput input={input} field={field} editMode={editMode} remove={remove} index={index} setShowEditDialog={setShowEditDialog} />
@@ -715,7 +738,7 @@ function InputFieldToUI(args: {
         }
     }
 
-    if (input.valueType === "slider") {
+    if (effectiveType === "slider") {
         return (
             <FormSliderInput input={input} field={field} editMode={editMode} remove={remove} index={index} setShowEditDialog={setShowEditDialog} />
         )
@@ -1271,6 +1294,8 @@ function FormTextAreaInput(args: {
                 <AutosizeTextarea
                     placeholder={input.placeholder}
                     className={TEXT_AREA_STYLE}
+                    minHeight={160}
+                    maxHeight={480}
                     {...field}
                 />
             </FormControl>

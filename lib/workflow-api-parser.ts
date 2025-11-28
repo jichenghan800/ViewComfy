@@ -155,6 +155,25 @@ export function workflowAPItoViewComfy(source: WorkflowApiJSON): IViewComfyBase 
 
                     break;
 
+                case "TextInput_": {
+                    if (inputs.length > 0) {
+                        inputs[0].valueType = "long-text";
+                        inputs[0].title = getTitleFromValue(value.class_type, value);
+                        inputs[0].placeholder = getTitleFromValue(value.class_type, value);
+                    }
+                    finalInput = {
+                        title: getTitleFromValue(value.class_type, value),
+                        inputs,
+                        key: `${key}-${value.class_type}`
+                    };
+                    if (isViewComfyInput(value._meta?.title)) {
+                        basicViewComfyInputs.push(finalInput);
+                    } else {
+                        basicInputs.push(finalInput);
+                    }
+                    break;
+                }
+
                 default:
 
                     for (const input of inputs) {

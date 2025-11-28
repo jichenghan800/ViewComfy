@@ -86,23 +86,50 @@ export default function ViewComfyFormEditor({ onSubmit, viewComfyJSON }: ViewCom
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     async function saveServerViewComfyJSON(data: any) {
         try {
-            onSubmit(data);
-            const currentId = viewComfyState.currentViewComfy?.viewComfyJSON.id;
-            // Server save represents the single source of truth; sync all local workflows as server-sourced
-            const normalizedWorkflows = viewComfyState.viewComfys.map((item) => ({
-                viewComfyJSON: { ...item.viewComfyJSON },
-                workflowApiJSON: { ...item.workflowApiJSON },
-                source: "server" as const
-            }));
+            const normalizedTitle = (data.title && data.title.trim() !== "")
+                ? data.title
+                : (viewComfyState.currentViewComfy?.viewComfyJSON.title || `My Awesome Workflow ${viewComfyState.viewComfys.length + 1}`);
+            const currentId = viewComfyState.currentViewComfy?.viewComfyJSON.id
+                ?? viewComfyState.viewComfyDraft?.viewComfyJSON.id
+                ?? Math.random().toString(16).slice(2);
 
-            const workflows = [...normalizedWorkflows];
-            if (currentId) {
-                const index = workflows.findIndex(w => w.viewComfyJSON.id === currentId);
-                if (index > 0) {
-                    const [currentWorkflow] = workflows.splice(index, 1);
-                    workflows.unshift(currentWorkflow);
-                }
+            const submittedWorkflow = {
+                viewComfyJSON: {
+                    ...data,
+                    title: normalizedTitle,
+                    id: currentId
+                },
+                workflowApiJSON: viewComfyState.viewComfyDraft?.workflowApiJSON ?? viewComfyState.currentViewComfy?.workflowApiJSON,
+                file: viewComfyState.viewComfyDraft?.file ?? viewComfyState.currentViewComfy?.file,
+                source: "server" as const
+            };
+
+            // Keep local state in sync before hitting the server to avoid flicker
+            if (viewComfyState.currentViewComfy) {
+                viewComfyStateDispatcher({
+                    type: ActionType.UPDATE_VIEW_COMFY,
+                    payload: {
+                        id: viewComfyState.currentViewComfy.viewComfyJSON.id,
+                        viewComfy: submittedWorkflow
+                    }
+                });
+            } else {
+                viewComfyStateDispatcher({
+                    type: ActionType.ADD_VIEW_COMFY,
+                    payload: submittedWorkflow
+                });
             }
+
+            const workflows = [
+                submittedWorkflow,
+                ...viewComfyState.viewComfys
+                    .filter(w => w.viewComfyJSON.id !== currentId)
+                    .map(w => ({
+                        viewComfyJSON: { ...w.viewComfyJSON },
+                        workflowApiJSON: w.workflowApiJSON ? { ...w.workflowApiJSON } : undefined,
+                        source: "server" as const
+                    }))
+            ];
 
             const payload: IViewComfyJSON = {
                 "file_type": "view_comfy",
@@ -156,7 +183,7 @@ export default function ViewComfyFormEditor({ onSubmit, viewComfyJSON }: ViewCom
             const workflows = viewComfyState.viewComfys.map((item) => {
                 return {
                     viewComfyJSON: { ...item.viewComfyJSON },
-                    workflowApiJSON: { ...item.workflowApiJSON }
+                    workflowApiJSON: item.workflowApiJSON ? { ...item.workflowApiJSON } : undefined
                 }
             });
 

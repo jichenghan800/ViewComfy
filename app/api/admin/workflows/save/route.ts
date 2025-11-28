@@ -34,6 +34,20 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "invalid payload: expected view_comfy.json structure" }, { status: 400 });
     }
 
+    try {
+      const titles = viewComfy.workflows
+        .map((wf: any) => wf?.viewComfyJSON?.title || "")
+        .filter((t: string) => t)
+        .slice(0, 10);
+      // eslint-disable-next-line no-console
+      console.info("[workflows/save]", {
+        count: viewComfy.workflows.length,
+        titles
+      });
+    } catch {
+      // best-effort logging only
+    }
+
     await ensureDir(ACTIVE_DIR);
     await ensureDir(ARCHIVE_DIR);
 
@@ -57,4 +71,3 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "internal error" }, { status: 500 });
   }
 }
-
