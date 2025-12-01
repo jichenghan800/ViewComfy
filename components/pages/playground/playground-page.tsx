@@ -264,16 +264,16 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                         await response.json();
                     throw responseError;
                 }
-            const data = await response.json();
-            const vc = data.viewComfyJSON as IViewComfyJSON;
-            // Mark server-sourced workflows for UI distinction
-            vc.workflows = vc.workflows.map(w => ({
-                ...w,
-                source: "server"
-            }));
-            // Hide workflows from end users on Playground
-            vc.workflows = vc.workflows.filter((w) => !w.viewComfyJSON.hidden);
-            viewComfyStateDispatcher({ type: ActionType.INIT_VIEW_COMFY, payload: vc });
+                const data = await response.json();
+                const vc = data.viewComfyJSON as IViewComfyJSON;
+                // Mark server-sourced workflows for UI distinction
+                vc.workflows = vc.workflows.map(w => ({
+                    ...w,
+                    source: "server"
+                }));
+                // Hide workflows from end users on Playground
+                vc.workflows = vc.workflows.filter((w) => !w.viewComfyJSON.hidden);
+                viewComfyStateDispatcher({ type: ActionType.INIT_VIEW_COMFY, payload: vc });
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
             } catch (error: any) {
                 // In non-view mode, this is just a best-effort fallback; only show dialog in viewMode
@@ -298,16 +298,10 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                 }
             }
         };
-        if (viewMode) {
-            fetchViewComfy();
-        } else if (
-            !viewComfyState.currentViewComfy &&
-            viewComfyState.viewComfys.length === 0
-        ) {
-            // Editor mode but no state (likely after refresh w/out persistence): try to hydrate from local view_comfy.json if present
-            fetchViewComfy();
-        }
-    }, [viewMode, viewComfyStateDispatcher, appId, viewComfyState.currentViewComfy, viewComfyState.viewComfys.length]);
+
+        // Always hydrate from server to ensure shared workflows are visible across devices
+        fetchViewComfy();
+    }, [viewMode, viewComfyStateDispatcher, appId]);
 
     // While loading (local run), poll status endpoint for Comfy queue info to show position
     useEffect(() => {
