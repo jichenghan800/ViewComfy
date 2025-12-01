@@ -49,7 +49,11 @@ export function HistorySidebar({ open, setOpen, className }: HistorySidebarProps
 export function HistorySidebarContent({ open, setOpen, className }: HistorySidebarProps) {
     const [showFilters, setShowFilters] = useState(true);
     const { viewComfyState } = useViewComfy();
-    const [currentViewComfySwitcher, setCurrentViewComfySwitcher] = useState<IViewComfy>(viewComfyState.viewComfys[0]);
+    const visibleWorkflows = useMemo(() => {
+        // History sidebar should mirror end-user visibility (hide hidden workflows)
+        return viewComfyState.viewComfys.filter((wf) => !wf.viewComfyJSON.hidden);
+    }, [viewComfyState.viewComfys]);
+    const [currentViewComfySwitcher, setCurrentViewComfySwitcher] = useState<IViewComfy | undefined>(visibleWorkflows[0]);
     const [successWorkflows, setSuccessWorkflows] = useState<IWorkflowHistoryModel[]>([]);
     const today = new Date();
     const [date, setDate] = useState<DateRange | undefined>({
@@ -62,10 +66,23 @@ export function HistorySidebarContent({ open, setOpen, className }: HistorySideb
         isLoading: isLoadingWorkflowHistory,
         isError,
     } = useWorkflowHistory({
-        apiEndpoint: currentViewComfySwitcher.viewComfyJSON.viewcomfyEndpoint || "",
+        apiEndpoint: currentViewComfySwitcher?.viewComfyJSON.viewcomfyEndpoint || "",
         startDate: date?.from,
         endDate: date?.to,
     });
+
+    useEffect(() => {
+        if (!visibleWorkflows.length) {
+            setCurrentViewComfySwitcher(undefined);
+            return;
+        }
+        setCurrentViewComfySwitcher((prev) => {
+            if (prev && visibleWorkflows.some((wf) => wf.viewComfyJSON.id === prev.viewComfyJSON.id)) {
+                return prev;
+            }
+            return visibleWorkflows[0];
+        });
+    }, [visibleWorkflows]);
 
     useEffect(() => {
         if (!workflowHistory) {
@@ -78,7 +95,7 @@ export function HistorySidebarContent({ open, setOpen, className }: HistorySideb
         return null;
     }
 
-    if (!viewComfyState.currentViewComfy) {
+    if (!viewComfyState.currentViewComfy || !currentViewComfySwitcher) {
         return null;
     }
 
@@ -140,7 +157,7 @@ export function HistorySidebarContent({ open, setOpen, className }: HistorySideb
                     <CollapsibleContent className="space-y-4 p-4 border-b">
                         <div className="space-y-4">
                             <div className="space-y-2">
-                                <WorkflowSwitcher viewComfys={viewComfyState.viewComfys} currentViewComfy={currentViewComfySwitcher} onSelectChange={setCurrentViewComfySwitcher} />
+                                <WorkflowSwitcher viewComfys={visibleWorkflows} currentViewComfy={currentViewComfySwitcher} onSelectChange={setCurrentViewComfySwitcher} />
                             </div>
                             <DatePickerWithRange
                                 dateRange={date}

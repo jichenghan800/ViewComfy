@@ -218,7 +218,7 @@ export function workflowAPItoViewComfy(source: WorkflowApiJSON): IViewComfyBase 
         advancedInputs = [...advancedViewComfyInputs];
     }
 
-    return { inputs: basicInputs, advancedInputs, title: "", description: "", previewImages: [] };
+    return { inputs: basicInputs, advancedInputs, title: "", description: "", previewImages: [], hidden: false };
 
 }
 

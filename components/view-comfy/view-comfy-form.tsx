@@ -244,6 +244,29 @@ export function ViewComfyForm(args: {
                                                         </FormItem>
                                                     )}
                                                 />
+
+                                                <FormField
+                                                    control={form.control}
+                                                    name="hidden"
+                                                    render={({ field }) => (
+                                                        <FormItem key="hidden" className="">
+                                                            <FormControl>
+                                                                <div className={"flex ml-0.5 space-x-2 mb-[-5px]"}>
+                                                                    <FormLabel>
+                                                                        Hide workflow from end users
+                                                                    </FormLabel>
+                                                                    <Checkbox
+                                                                        checked={field.value}
+                                                                        onCheckedChange={field.onChange}
+                                                                    />
+                                                                </div>
+                                                            </FormControl>
+                                                            <FormDescription className="pb-2">
+                                                                Hidden workflows stay visible in the editor so you can unhide them later.
+                                                            </FormDescription>
+                                                        </FormItem>
+                                                    )}
+                                                />
                                             </div>
                                         )}
 

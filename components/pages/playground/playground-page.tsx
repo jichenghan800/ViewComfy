@@ -21,7 +21,6 @@ import { ApiErrorHandler } from "@/lib/api-error-handler";
 import type { ResponseError } from "@/app/models/errors";
 import BlurFade from "@/components/ui/blur-fade";
 import { cn, getComfyUIRandomSeed } from "@/lib/utils";
-import WorkflowSwitcher from "@/components/workflow-switchter";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { PreviewOutputsImageGallery } from "@/components/images-preview"
 import dynamic from "next/dynamic";
@@ -126,7 +125,19 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
             return titleA.localeCompare(titleB);
         });
     }, [viewComfyState.viewComfys]);
-    const hasWorkflows = sortedWorkflows.length > 0 && !!viewComfyState.currentViewComfy;
+    const visibleWorkflows = useMemo(() => {
+        // Playground should only show non-hidden workflows
+        return sortedWorkflows.filter((wf) => !wf.viewComfyJSON.hidden);
+    }, [sortedWorkflows]);
+    const activeWorkflow = useMemo(() => {
+        const current = viewComfyState.currentViewComfy;
+        if (current && !current.viewComfyJSON.hidden) {
+            return current;
+        }
+        return visibleWorkflows[0];
+    }, [viewComfyState.currentViewComfy, visibleWorkflows]);
+    const hasWorkflows = visibleWorkflows.length > 0 && !!activeWorkflow;
+
     const cancelActiveRun = useCallback(async (options?: { silentIfNone?: boolean }) => {
         if (typeof window === "undefined") {
             return false;
@@ -260,6 +271,8 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                 ...w,
                 source: "server"
             }));
+            // Hide workflows from end users on Playground
+            vc.workflows = vc.workflows.filter((w) => !w.viewComfyJSON.hidden);
             viewComfyStateDispatcher({ type: ActionType.INIT_VIEW_COMFY, payload: vc });
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
             } catch (error: any) {
@@ -562,6 +575,7 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
 
     function onSubmit(data: IViewComfyWorkflow) {
         const inputs: { key: string, value: unknown }[] = [];
+        const workflowContext = activeWorkflow;
 
         for (const dataInputs of data.inputs) {
             for (const input of dataInputs.inputs) {
@@ -592,8 +606,8 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
 
         const doPostParams = {
             viewComfy: generationData,
-            workflow: viewComfyState.currentViewComfy?.workflowApiJSON,
-            viewcomfyEndpoint: viewComfyState.currentViewComfy?.viewComfyJSON.viewcomfyEndpoint ?? "",
+            workflow: workflowContext?.workflowApiJSON,
+            viewcomfyEndpoint: workflowContext?.viewComfyJSON.viewcomfyEndpoint ?? "",
             onSuccess: (params: { promptId: string, outputs: File[] }) => {
                 onSetResults({ ...params });
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -661,13 +675,13 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
             <div className="flex flex-col h-full">
                 <main className="grid overflow-hidden flex-1 gap-4 p-2 md:grid-cols-2 lg:grid-cols-3">
                     <div className="relative hidden flex-col items-start gap-4 md:flex overflow-hidden">
-                        {viewComfyState.currentViewComfy && <PlaygroundForm viewComfyJSON={viewComfyState.currentViewComfy?.viewComfyJSON} onSubmit={onSubmit} loading={loading} />}
+                        {activeWorkflow && <PlaygroundForm viewComfyJSON={activeWorkflow.viewComfyJSON} onSubmit={onSubmit} loading={loading} />}
                     </div>
                     <div className="relative flex h-full min-h-[50vh] rounded-xl bg-muted/50 p-1 lg:col-span-2">
                         <ScrollArea className="relative flex h-full w-full flex-1 flex-col">
                             {(Object.keys(results).length === 0) && runningWorkflows.length === 0 && !loading && (
                                 <>  <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full">
-                                    <PreviewOutputsImageGallery viewComfyJSON={viewComfyState.currentViewComfy?.viewComfyJSON} />
+                                    <PreviewOutputsImageGallery viewComfyJSON={activeWorkflow?.viewComfyJSON} />
                                 </div>
                                     <Badge variant="outline" className="absolute right-3 top-3">
                                         Output preview

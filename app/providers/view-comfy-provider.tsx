@@ -14,6 +14,7 @@ export interface IViewComfyBase {
     textOutputEnabled?: boolean;
     viewcomfyEndpoint?: string;
     showOutputFileName?: boolean;
+    hidden?: boolean;
     previewImages: string[];
     inputs: IMultiValueInput[];
     advancedInputs: IMultiValueInput[];
@@ -242,6 +243,28 @@ const defaultViewComfyState: IViewComfyState = {
 };
 
 export function ViewComfyProvider({ children }: { children: ReactNode }) {
+    const viewMode = process.env.NEXT_PUBLIC_VIEW_MODE === "true";
+    const editorEnabled = process.env.NEXT_PUBLIC_EDITOR_ENABLED !== "false";
+    const isEditor = !viewMode && editorEnabled;
+
+    const filterHiddenForEndUsers = (state: IViewComfyState): IViewComfyState => {
+        if (isEditor) return state;
+        const visible = state.viewComfys.filter((wf) => !wf.viewComfyJSON.hidden);
+        const nextCurrent = visible[0];
+        return {
+            ...state,
+            viewComfys: visible,
+            currentViewComfy: nextCurrent,
+            viewComfyDraft: nextCurrent
+                ? {
+                    viewComfyJSON: nextCurrent.viewComfyJSON,
+                    workflowApiJSON: nextCurrent.workflowApiJSON,
+                    source: nextCurrent.source
+                }
+                : undefined,
+        };
+    };
+
     const createInitialState = () => {
         if (typeof window === "undefined") {
             return { state: { ...defaultViewComfyState }, restored: false };
@@ -255,11 +278,11 @@ export function ViewComfyProvider({ children }: { children: ReactNode }) {
                 viewComfys: converted.viewComfys || [],
             };
             return {
-                state,
+                state: filterHiddenForEndUsers(state),
                 restored: true
             };
         }
-        return { state: { ...defaultViewComfyState }, restored: false };
+        return { state: filterHiddenForEndUsers({ ...defaultViewComfyState }), restored: false };
     };
 
     const [{ state: initialState, restored }] = useState(createInitialState);

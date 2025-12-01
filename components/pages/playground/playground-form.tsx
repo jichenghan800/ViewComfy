@@ -18,6 +18,7 @@ export default function PlaygroundForm(props: {
         textOutputEnabled: viewComfyJSON.textOutputEnabled ?? false,
         viewcomfyEndpoint: viewComfyJSON.viewcomfyEndpoint ?? "",
         showOutputFileName: viewComfyJSON.showOutputFileName ?? false,
+        hidden: viewComfyJSON.hidden ?? false,
         inputs: viewComfyJSON.inputs,
         advancedInputs: viewComfyJSON.advancedInputs,
     }
@@ -47,6 +48,7 @@ export default function PlaygroundForm(props: {
                 textOutputEnabled: viewComfyJSON.textOutputEnabled ?? false,
                 viewcomfyEndpoint: viewComfyJSON.viewcomfyEndpoint ?? "",
                 showOutputFileName: viewComfyJSON.showOutputFileName ?? false,
+                hidden: viewComfyJSON.hidden ?? false,
                 inputs: viewComfyJSON.inputs,
                 advancedInputs: viewComfyJSON.advancedInputs,
             });
@@ -62,4 +64,3 @@ export default function PlaygroundForm(props: {
         </ViewComfyForm>
     )
 }
-

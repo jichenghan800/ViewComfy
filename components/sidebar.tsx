@@ -34,8 +34,9 @@ const WorkflowEntry = ({
         >
             <span className="truncate">{wf.viewComfyJSON.title}</span>
             {!isSmallScreen && (
-                <span className="text-xs text-muted-foreground">
-                    {wf.source === "server" ? "Server" : "Local"}
+                <span className="text-xs text-muted-foreground flex items-center gap-1">
+                    <span>{wf.source === "server" ? "Server" : "Local"}</span>
+                    {wf.viewComfyJSON.hidden && <span>• Hidden</span>}
                 </span>
             )}
         </Button>
@@ -48,7 +49,9 @@ export function Sidebar({ currentTab, onTabChange }: SidebarProps) {
 
     const sorted = useMemo(
         () =>
-            [...viewComfyState.viewComfys].sort((a, b) =>
+            [...viewComfyState.viewComfys]
+                .filter((wf) => !wf.viewComfyJSON.hidden)
+                .sort((a, b) =>
                 (a.viewComfyJSON.title || "").localeCompare(b.viewComfyJSON.title || "")
             ),
         [viewComfyState.viewComfys]

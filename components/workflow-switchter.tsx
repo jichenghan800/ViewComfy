@@ -80,6 +80,9 @@ export default function WorkflowSwitcher({ className, currentViewComfy, viewComf
                                     <Badge variant={viewComfy.source === "server" ? "default" : "outline"}>
                                         {viewComfy.source === "server" ? "Server" : "Local"}
                                     </Badge>
+                                    {viewComfy.viewComfyJSON.hidden && (
+                                        <Badge variant="secondary">Hidden</Badge>
+                                    )}
                                 </Button>
                             );
                         })}
@@ -134,6 +137,9 @@ export default function WorkflowSwitcher({ className, currentViewComfy, viewComf
                                                 <Badge variant={viewComfy.source === "server" ? "default" : "outline"}>
                                                     {viewComfy.source === "server" ? "Server" : "Local"}
                                                 </Badge>
+                                                {viewComfy.viewComfyJSON.hidden && (
+                                                    <Badge variant="secondary">Hidden</Badge>
+                                                )}
                                             </div>
                                         </CommandItem>
                                     ))}
