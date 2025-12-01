@@ -758,7 +758,9 @@ export default function PlaygroundPage({ editorEnabled, onEdit }: { editorEnable
     return content;
 }
 
-const OUTPUT_PREVIEW_FRAME =
+const OUTPUT_PREVIEW_FRAME_IMAGE =
+    "w-full rounded-md border bg-muted flex items-center justify-center overflow-hidden transition-transform hover:scale-105 hover:cursor-pointer";
+const OUTPUT_PREVIEW_FRAME_VIDEO =
     "w-full aspect-video rounded-md border bg-muted flex items-center justify-center overflow-hidden transition-transform hover:scale-105 hover:cursor-pointer";
 
 export function ImageDialog({ output, showOutputFileName }: { output: { file: File | S3FilesData, url: string }, showOutputFileName: boolean }) {
@@ -773,6 +775,10 @@ export function ImageDialog({ output, showOutputFileName }: { output: { file: Fi
 
     const [imageNaturalWidth, setImageNaturalWidth] = useState<number>(0);
     const [imageNaturalHeight, setImageNaturalHeight] = useState<number>(0);
+    const aspectRatio = useMemo(() => {
+        if (!imageNaturalWidth || !imageNaturalHeight) return undefined;
+        return imageNaturalWidth / imageNaturalHeight;
+    }, [imageNaturalWidth, imageNaturalHeight]);
 
     const imageScale = useMemo((): number => {
         if (
@@ -829,7 +835,13 @@ export function ImageDialog({ output, showOutputFileName }: { output: { file: Fi
     return (
         <Dialog>
             <DialogTrigger asChild>
-                <div className={OUTPUT_PREVIEW_FRAME}>
+                <div
+                    className={OUTPUT_PREVIEW_FRAME_IMAGE}
+                    style={{
+                        aspectRatio: aspectRatio || undefined,
+                        minHeight: 180
+                    }}
+                >
                     <img
                         key={output.url}
                         src={output.url}
@@ -894,7 +906,7 @@ export function VideoDialog({ output }: { output: IOutput }) {
                     src={output.url}
                     controls
                     rounded={false}
-                    wrapperClassName={OUTPUT_PREVIEW_FRAME}
+                    wrapperClassName={OUTPUT_PREVIEW_FRAME_VIDEO}
                     videoClassName="h-full w-full object-contain"
                 />
             </DialogTrigger>
