@@ -126,7 +126,7 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
         });
     }, [viewComfyState.viewComfys]);
     const visibleWorkflows = useMemo(() => {
-        // Playground should only show non-hidden workflows
+        // Playground should not surface hidden workflows; keep them in state for the editor tab
         return sortedWorkflows.filter((wf) => !wf.viewComfyJSON.hidden);
     }, [sortedWorkflows]);
     const activeWorkflow = useMemo(() => {
@@ -267,13 +267,19 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                 const data = await response.json();
                 const vc = data.viewComfyJSON as IViewComfyJSON;
                 // Mark server-sourced workflows for UI distinction
-                vc.workflows = vc.workflows.map(w => ({
-                    ...w,
-                    source: "server"
-                }));
-                // Hide workflows from end users on Playground
-                vc.workflows = vc.workflows.filter((w) => !w.viewComfyJSON.hidden);
-                viewComfyStateDispatcher({ type: ActionType.INIT_VIEW_COMFY, payload: vc });
+                const workflows = vc.workflows
+                    .map(w => ({
+                        ...w,
+                        source: "server"
+                    }));
+
+                viewComfyStateDispatcher({
+                    type: ActionType.INIT_VIEW_COMFY,
+                    payload: {
+                        ...vc,
+                        workflows
+                    }
+                });
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
             } catch (error: any) {
                 // In non-view mode, this is just a best-effort fallback; only show dialog in viewMode
