@@ -708,29 +708,40 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                                     />
                                     {Object.entries(results).map(([promptId, generation], index, array) => (
                                         <div className="flex flex-col gap-4 w-full h-full" key={promptId}>
-                                            <div
-                                                className="grid w-full gap-4 pt-4 h-full grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 auto-rows-min"
-                                                key={promptId}
-                                            >
-                                                {generation.status && generation.status === "error" &&
-                                                    <GenerationError
-                                                        className="col-span-full"
-                                                        generation={generation}
-                                                        onShowErrorDialog={onShowErrorDialog}
-                                                        promptId={promptId}
+                                            {(() => {
+                                                const hasSingleOutput = generation.outputs.length === 1;
+                                                const gridCols = hasSingleOutput
+                                                    ? "grid-cols-1"
+                                                    : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 auto-rows-min";
+                                                return (
+                                                    <div
+                                                        className={cn(
+                                                            "grid w-full gap-4 pt-4 h-full",
+                                                            gridCols
+                                                        )}
+                                                        key={promptId}
+                                                    >
+                                                        {generation.status && generation.status === "error" &&
+                                                            <GenerationError
+                                                                className="col-span-full"
+                                                                generation={generation}
+                                                                onShowErrorDialog={onShowErrorDialog}
+                                                                promptId={promptId}
 
-                                                    />
-                                                }
-                                                {!(generation.status && generation.status === "error") && generation.outputs.map((output) => (
-                                                    <Fragment key={output.url}>
-                                                        <OutputRenderer
-                                                            output={output}
-                                                            showOutputFileName={showOutputFileName}
-                                                            textOutputEnabled={textOutputEnabled}
-                                                        />
-                                                    </Fragment>
-                                                ))}
-                                            </div>
+                                                            />
+                                                        }
+                                                        {!(generation.status && generation.status === "error") && generation.outputs.map((output) => (
+                                                            <Fragment key={output.url}>
+                                                                <OutputRenderer
+                                                                    output={output}
+                                                                    showOutputFileName={showOutputFileName}
+                                                                    textOutputEnabled={textOutputEnabled}
+                                                                />
+                                                            </Fragment>
+                                                        ))}
+                                                    </div>
+                                                );
+                                            })()}
                                             <hr className={
                                                 `w-full py-4 
                                             ${index !== array.length - 1 ? 'border-gray-300' : 'border-transparent'}
