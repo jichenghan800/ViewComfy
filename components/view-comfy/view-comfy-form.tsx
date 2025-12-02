@@ -315,11 +315,11 @@ export function ViewComfyForm(args: {
                                                             const { inputs, id: groupId } = moved as { id?: string; inputs?: Array<Record<string, unknown>> } & Record<string, unknown>;
                                                             const cleanedInputs = (inputs || []).map((inp) => {
                                                                 const inputWithId = inp as { id?: string } & Record<string, unknown>;
-                                                                return { id: inputWithId.id ?? crypto.randomUUID(), ...inputWithId };
+                                                                return { id: inputWithId.id ?? Math.random().toString(16).slice(2), ...inputWithId };
                                                             });
                                                             advanced.unshift({
                                                                 ...moved,
-                                                                id: groupId ?? crypto.randomUUID(),
+                                                                id: groupId ?? Math.random().toString(16).slice(2),
                                                                 inputs: cleanedInputs
                                                             });
                                                             form.setValue("inputs", basic, { shouldDirty: true });
@@ -591,11 +591,11 @@ function AdvancedInputSection(args: {
                                                             const { inputs, id: groupId } = moved as { id?: string; inputs?: Array<Record<string, unknown>> } & Record<string, unknown>;
                                                             const cleanedInputs = (inputs || []).map((inp) => {
                                                                 const inputWithId = inp as { id?: string } & Record<string, unknown>;
-                                                                return { id: inputWithId.id ?? crypto.randomUUID(), ...inputWithId };
+                                                                return { id: inputWithId.id ?? Math.random().toString(16).slice(2), ...inputWithId };
                                                             });
                                                             basic.push({
                                                                 ...moved,
-                                                                id: groupId ?? crypto.randomUUID(),
+                                                                id: groupId ?? Math.random().toString(16).slice(2),
                                                                 inputs: cleanedInputs
                                                             });
                                                             form.setValue("inputs", basic, { shouldDirty: true });
@@ -869,6 +869,7 @@ function FormMediaInput(args: { input: IInputForm, field: any, editMode?: boolea
         name: "",
     });
     const [isDragOver, setIsDragOver] = useState(false);
+    const dragDepthRef = useRef(0);
 
     let fileExtensions: string[] = []
     if (input.valueType === "image") {
@@ -921,6 +922,7 @@ function FormMediaInput(args: { input: IInputForm, field: any, editMode?: boolea
         event.stopPropagation();
         event.nativeEvent.stopImmediatePropagation?.();
         setIsDragOver(false);
+        dragDepthRef.current = 0;
         const file = event.dataTransfer?.files?.[0];
         if (file && isValidFile(file)) {
             field.onChange(file);
@@ -938,7 +940,18 @@ function FormMediaInput(args: { input: IInputForm, field: any, editMode?: boolea
         event.preventDefault();
         event.stopPropagation();
         event.nativeEvent.stopImmediatePropagation?.();
-        setIsDragOver(false);
+        dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+        if (dragDepthRef.current === 0) {
+            setIsDragOver(false);
+        }
+    };
+
+    const handleDragEnter = (event: DragEvent<HTMLDivElement>) => {
+        event.preventDefault();
+        event.stopPropagation();
+        event.nativeEvent.stopImmediatePropagation?.();
+        dragDepthRef.current += 1;
+        setIsDragOver(true);
     };
 
     return (
@@ -972,8 +985,8 @@ function FormMediaInput(args: { input: IInputForm, field: any, editMode?: boolea
                                             "w-full min-h-[260px] max-h-[80vh] flex items-center justify-center border rounded-md relative bg-muted/30 transition-all",
                                             isDragOver && "ring-2 ring-primary border-transparent"
                                         )}
+                                        onDragEnter={handleDragEnter}
                                         onDragOver={handleDragOver}
-                                        onDragEnter={handleDragOver}
                                         onDragLeave={handleDragLeave}
                                         onDrop={handleDropReplace}
                                     >
