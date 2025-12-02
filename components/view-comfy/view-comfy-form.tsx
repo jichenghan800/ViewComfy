@@ -306,23 +306,27 @@ export function ViewComfyForm(args: {
                                                                                 onClick={(e) => {
                                                                                     e.preventDefault();
                                                                                     e.stopPropagation();
-                                                                                    try {
-                                                                                        const basic = structuredClone(form.getValues("inputs") || []);
-                                                                                        const advanced = structuredClone(form.getValues("advancedInputs") || []);
-                                                                                        const [moved] = basic.splice(index, 1);
-                                                                                        if (!moved) return;
-                                                                                        // strip RHF internal ids on group and nested inputs
-                                                                                        const { id, inputs, ...rest } = moved as { id?: string; inputs?: Array<Record<string, unknown>> } & Record<string, unknown>;
-                                                                                        const cleanedInputs = (inputs || []).map((inp) => {
-                                                                                            const { id: _nid, ...nrest } = inp as { id?: string } & Record<string, unknown>;
-                                                                                            return nrest;
-                                                                                        });
-                                                                                        advanced.unshift({ ...rest, inputs: cleanedInputs });
-                                                                                        form.setValue("inputs", basic, { shouldDirty: true });
-                                                                                        form.setValue("advancedInputs", advanced, { shouldDirty: true });
-                                                                                        inputFieldArray.replace(basic as unknown as never[]);
-                                                                                        advancedFieldArray.replace(advanced as unknown as never[]);
-                                                                                    } catch (err) {
+                                                        try {
+                                                            const basic = structuredClone(form.getValues("inputs") || []);
+                                                            const advanced = structuredClone(form.getValues("advancedInputs") || []);
+                                                            const [moved] = basic.splice(index, 1);
+                                                            if (!moved) return;
+                                                            // Preserve ids so RHF keeps field state (values stay intact)
+                                                            const { inputs, id: groupId } = moved as { id?: string; inputs?: Array<Record<string, unknown>> } & Record<string, unknown>;
+                                                            const cleanedInputs = (inputs || []).map((inp) => {
+                                                                const inputWithId = inp as { id?: string } & Record<string, unknown>;
+                                                                return { id: inputWithId.id ?? crypto.randomUUID(), ...inputWithId };
+                                                            });
+                                                            advanced.unshift({
+                                                                ...moved,
+                                                                id: groupId ?? crypto.randomUUID(),
+                                                                inputs: cleanedInputs
+                                                            });
+                                                            form.setValue("inputs", basic, { shouldDirty: true });
+                                                            form.setValue("advancedInputs", advanced, { shouldDirty: true });
+                                                            inputFieldArray.replace(basic as unknown as never[]);
+                                                            advancedFieldArray.replace(advanced as unknown as never[]);
+                                                        } catch (err) {
                                                                                         console.error("Failed to move to advanced inputs", err);
                                                                                     }
                                                                                 }}
@@ -583,12 +587,17 @@ function AdvancedInputSection(args: {
                                                             const advanced = structuredClone(form.getValues("advancedInputs") || []);
                                                             const [moved] = advanced.splice(index, 1);
                                                             if (!moved) return;
-                                                            const { id, inputs, ...rest } = moved as { id?: string; inputs?: Array<Record<string, unknown>> } & Record<string, unknown>;
+                                                            // Preserve ids so RHF keeps field state (values stay intact)
+                                                            const { inputs, id: groupId } = moved as { id?: string; inputs?: Array<Record<string, unknown>> } & Record<string, unknown>;
                                                             const cleanedInputs = (inputs || []).map((inp) => {
-                                                                const { id: _nid, ...nrest } = inp as { id?: string } & Record<string, unknown>;
-                                                                return nrest;
+                                                                const inputWithId = inp as { id?: string } & Record<string, unknown>;
+                                                                return { id: inputWithId.id ?? crypto.randomUUID(), ...inputWithId };
                                                             });
-                                                            basic.push({ ...rest, inputs: cleanedInputs });
+                                                            basic.push({
+                                                                ...moved,
+                                                                id: groupId ?? crypto.randomUUID(),
+                                                                inputs: cleanedInputs
+                                                            });
                                                             form.setValue("inputs", basic, { shouldDirty: true });
                                                             form.setValue("advancedInputs", advanced, { shouldDirty: true });
                                                             inputFieldArray.replace(basic as unknown as never[]);
