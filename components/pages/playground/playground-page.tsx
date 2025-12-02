@@ -708,9 +708,13 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                                     />
                                     {Object.entries(results).map(([promptId, generation], index, array) => (
                                         <div className="flex flex-col gap-4 w-full h-full" key={promptId}>
-                                            <div className="flex flex-wrap w-full h-full gap-4 pt-4" key={promptId}>
+                                            <div
+                                                className="grid w-full gap-4 pt-4 h-full grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 auto-rows-min"
+                                                key={promptId}
+                                            >
                                                 {generation.status && generation.status === "error" &&
                                                     <GenerationError
+                                                        className="col-span-full"
                                                         generation={generation}
                                                         onShowErrorDialog={onShowErrorDialog}
                                                         promptId={promptId}
@@ -1028,13 +1032,13 @@ function OutputRenderer({
         <>
             {outputComponent && (
                 <div
-                    key={output.url}
-                    className="flex items-center justify-center sm:w-[calc(50%-2rem)] lg:w-[calc(33.333%-2rem)]"
-                >
-                    <BlurFade key={output.url} delay={0.25} inView className="flex items-center justify-center w-full h-full">
-                        {outputComponent}
-                    </BlurFade>
-                </div>
+            key={output.url}
+            className="flex items-center justify-center w-full"
+        >
+            <BlurFade key={output.url} delay={0.25} inView className="flex items-center justify-center w-full h-full">
+                {outputComponent}
+            </BlurFade>
+        </div>
             )}
             {
                 ((output.file instanceof S3FilesData ? output.file.contentType : output.file.type).startsWith('text/') && textOutputEnabled) && (
