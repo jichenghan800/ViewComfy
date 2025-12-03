@@ -709,7 +709,7 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                                         onCancel={() => cancelActiveRun()}
                                     />
                                     {flattenedOutputs.length > 0 && (
-                                        <div className="grid w-full gap-3 pt-0 h-full grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 auto-rows-min">
+                                        <div className="grid w-full gap-3 pt-0 h-full grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 auto-rows-min">
                                             {flattenedOutputs.map((item) => {
                                                 if (item.type === "error") {
                                                     return (
