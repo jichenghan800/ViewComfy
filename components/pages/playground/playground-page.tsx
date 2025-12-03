@@ -696,22 +696,8 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                     <div className="relative flex h-full min-h-[50vh] rounded-xl bg-muted/50 p-1 lg:col-span-2">
                         <ScrollArea className="relative flex h-full w-full flex-1 flex-col">
                             {(Object.keys(results).length === 0) && runningWorkflows.length === 0 && !loading && (
-                                <>  <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full">
+                                <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full">
                                     <PreviewOutputsImageGallery viewComfyJSON={activeWorkflow?.viewComfyJSON} />
-                                </div>
-                                    <Badge variant="outline" className="absolute right-3 top-3">
-                                        Output preview
-                                    </Badge>
-                                </>
-                            )}
-                            {(Object.keys(results).length > 0) && (
-                                <div className="absolute right-3 top-3 flex gap-2 items-center">
-                                    <Badge variant="outline">Output</Badge>
-                                </div>
-                            )}
-                            {(Object.keys(results).length === 0 && (loading || runningWorkflows.length > 0)) && (
-                                <div className="absolute right-3 top-3 flex gap-2 items-center">
-                                    <Badge variant="outline">Generating</Badge>
                                 </div>
                             )}
                             <div className="flex-1 h-full p-4 flex overflow-y-auto">
@@ -723,7 +709,7 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                                         onCancel={() => cancelActiveRun()}
                                     />
                                     {flattenedOutputs.length > 0 && (
-                                        <div className="grid w-full gap-4 pt-4 h-full grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 auto-rows-min">
+                                        <div className="grid w-full gap-4 pt-0 h-full grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 auto-rows-min">
                                             {flattenedOutputs.map((item) => {
                                                 if (item.type === "error") {
                                                     return (
