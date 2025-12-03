@@ -966,7 +966,7 @@ function FormMediaInput(args: { input: IInputForm, field: any, editMode?: boolea
 
     if (media.src) {
         return (
-            <div key={input.id} className="flex flex-col w-full gap-2 pt-4">
+            <div key={input.id} className="flex flex-col w-full gap-2 pt-1">
                 {(input.valueType === "image") && (
                     <>
                         <div
