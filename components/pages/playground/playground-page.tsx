@@ -772,9 +772,9 @@ export default function PlaygroundPage({ editorEnabled, onEdit }: { editorEnable
 }
 
 const OUTPUT_PREVIEW_FRAME_IMAGE =
-    "w-full rounded-md border bg-muted flex items-center justify-center overflow-hidden transition-transform hover:scale-105 hover:cursor-pointer max-h-[420px]";
+    "w-full rounded-md border bg-muted flex items-center justify-center overflow-hidden transition-transform hover:scale-105 hover:cursor-pointer max-h-[504px]";
 const OUTPUT_PREVIEW_FRAME_VIDEO =
-    "w-full aspect-video rounded-md border bg-muted flex items-center justify-center overflow-hidden transition-transform hover:scale-105 hover:cursor-pointer max-h-[420px]";
+    "w-full aspect-video rounded-md border bg-muted flex items-center justify-center overflow-hidden transition-transform hover:scale-105 hover:cursor-pointer max-h-[504px]";
 
 export function ImageDialog({ output, showOutputFileName }: { output: { file: File | S3FilesData, url: string }, showOutputFileName: boolean }) {
     const backgroundColor = "black";
