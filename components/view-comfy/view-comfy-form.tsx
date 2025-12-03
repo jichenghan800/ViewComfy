@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import React, { useMemo } from "react";
-import { useFieldArray, type UseFieldArrayRemove, type UseFieldArrayReturn, type UseFormReturn } from "react-hook-form"
+import { useFieldArray, useWatch, type UseFieldArrayRemove, type UseFieldArrayReturn, type UseFormReturn } from "react-hook-form"
 import {
     Form,
     FormControl,
@@ -89,7 +89,7 @@ export function ViewComfyForm(args: {
     const { form, onSubmit, inputFieldArray, advancedFieldArray, editMode = false, isLoading = false, downloadViewComfyJSON } = args;
     const [editDialogInput, setShowEditDialogInput] = useState<IEditFieldDialog | undefined>(undefined);
     const { viewComfyState, viewComfyStateDispatcher } = useViewComfy();
-    const watchedFields = form.watch(["inputs", "advancedInputs"]);
+    const watchedFields = useWatch({ control: form.control, name: ["inputs", "advancedInputs"] });
     const hasUploadedMedia = useMemo(() => {
         const groups = (watchedFields || []) as Array<{ inputs?: Array<{ value?: unknown }> }>;
         return groups.some((group) =>
