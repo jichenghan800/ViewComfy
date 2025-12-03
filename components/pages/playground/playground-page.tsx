@@ -137,6 +137,22 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
         return visibleWorkflows[0];
     }, [viewComfyState.currentViewComfy, visibleWorkflows]);
     const hasWorkflows = visibleWorkflows.length > 0 && !!activeWorkflow;
+    const flattenedOutputs = useMemo(() => {
+        const items: Array<
+            | { type: "output"; key: string; output: IOutput }
+            | { type: "error"; key: string; generation: IGeneration; promptId: string }
+        > = [];
+        for (const [promptId, generation] of Object.entries(results)) {
+            if (generation.status === "error") {
+                items.push({ type: "error", key: `${promptId}-error`, generation, promptId });
+                continue;
+            }
+            generation.outputs.forEach((output, idx) => {
+                items.push({ type: "output", key: `${promptId}-${idx}`, output });
+            });
+        }
+        return items;
+    }, [results]);
 
     const cancelActiveRun = useCallback(async (options?: { silentIfNone?: boolean }) => {
         if (typeof window === "undefined") {
@@ -706,50 +722,32 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                                         queueInfo={queueInfo}
                                         onCancel={() => cancelActiveRun()}
                                     />
-                                    {Object.entries(results).map(([promptId, generation], index, array) => (
-                                        <div className="flex flex-col gap-4 w-full h-full" key={promptId}>
-                                            {(() => {
-                                                const hasSingleOutput = generation.outputs.length === 1;
-                                                const gridCols = hasSingleOutput
-                                                    ? "grid-cols-1"
-                                                    : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 auto-rows-min";
+                                    {flattenedOutputs.length > 0 && (
+                                        <div className="grid w-full gap-4 pt-4 h-full grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 auto-rows-min">
+                                            {flattenedOutputs.map((item) => {
+                                                if (item.type === "error") {
+                                                    return (
+                                                        <GenerationError
+                                                            key={item.key}
+                                                            className="col-span-full"
+                                                            generation={item.generation}
+                                                            onShowErrorDialog={onShowErrorDialog}
+                                                            promptId={item.promptId}
+                                                        />
+                                                    );
+                                                }
                                                 return (
-                                                    <div
-                                                        className={cn(
-                                                            "grid w-full gap-4 pt-4 h-full",
-                                                            gridCols
-                                                        )}
-                                                        key={promptId}
-                                                    >
-                                                        {generation.status && generation.status === "error" &&
-                                                            <GenerationError
-                                                                className="col-span-full"
-                                                                generation={generation}
-                                                                onShowErrorDialog={onShowErrorDialog}
-                                                                promptId={promptId}
-
-                                                            />
-                                                        }
-                                                        {!(generation.status && generation.status === "error") && generation.outputs.map((output) => (
-                                                            <Fragment key={output.url}>
-                                                                <OutputRenderer
-                                                                    output={output}
-                                                                    showOutputFileName={showOutputFileName}
-                                                                    textOutputEnabled={textOutputEnabled}
-                                                                />
-                                                            </Fragment>
-                                                        ))}
-                                                    </div>
+                                                    <Fragment key={item.key}>
+                                                        <OutputRenderer
+                                                            output={item.output}
+                                                            showOutputFileName={showOutputFileName}
+                                                            textOutputEnabled={textOutputEnabled}
+                                                        />
+                                                    </Fragment>
                                                 );
-                                            })()}
-                                            <hr className={
-                                                `w-full py-4 
-                                            ${index !== array.length - 1 ? 'border-gray-300' : 'border-transparent'}
-                                            `
-                                            }
-                                            />
+                                            })}
                                         </div>
-                                    ))}
+                                    )}
                                 </div>
                             </div>
                         </ScrollArea>
