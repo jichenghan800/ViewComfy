@@ -691,7 +691,9 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
             <div className="flex flex-col h-full">
                 <main className="grid overflow-hidden flex-1 gap-4 p-2 md:grid-cols-[0.8fr_1.2fr] lg:grid-cols-[0.8fr_1.2fr_0.8fr]">
                     <div className="relative hidden flex-col items-start gap-4 md:flex overflow-hidden">
-                        {activeWorkflow && <PlaygroundForm viewComfyJSON={activeWorkflow.viewComfyJSON} onSubmit={onSubmit} loading={loading} />}
+                        <div className="w-full max-w-4xl mx-auto px-3">
+                            {activeWorkflow && <PlaygroundForm viewComfyJSON={activeWorkflow.viewComfyJSON} onSubmit={onSubmit} loading={loading} />}
+                        </div>
                     </div>
                     <div className="relative flex h-full min-h-[50vh] rounded-xl bg-muted/50 p-1 lg:col-span-2">
                         <ScrollArea className="relative flex h-full w-full flex-1 flex-col">
