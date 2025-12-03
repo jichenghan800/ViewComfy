@@ -956,25 +956,27 @@ function FormMediaInput(args: { input: IInputForm, field: any, editMode?: boolea
 
     return (
         <FormItem key={input.id}>
-            <FormLabel className={FORM_STYLE.label}>{input.title}
-                {input.tooltip && (
-                    <Tooltip>
-                        <TooltipTrigger className="">
-                            <Info className="h-4 w-4" onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                            }} />
-                        </TooltipTrigger>
-                        <TooltipContent className="text-center whitespace-pre-wrap">
-                            <p>
-                                {input.tooltip}
-                            </p>
-                        </TooltipContent>
-                    </Tooltip>)}
-                {editMode && (
-                    <FieldActionButtons remove={remove} index={index} setShowEditDialog={setShowEditDialog} input={input} field={field} />
-                )}
-            </FormLabel>
+            {!media.src && (
+                <FormLabel className={FORM_STYLE.label}>{input.title}
+                    {input.tooltip && (
+                        <Tooltip>
+                            <TooltipTrigger className="">
+                                <Info className="h-4 w-4" onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                }} />
+                            </TooltipTrigger>
+                            <TooltipContent className="text-center whitespace-pre-wrap">
+                                <p>
+                                    {input.tooltip}
+                                </p>
+                            </TooltipContent>
+                        </Tooltip>)}
+                    {editMode && (
+                        <FieldActionButtons remove={remove} index={index} setShowEditDialog={setShowEditDialog} input={input} field={field} />
+                    )}
+                </FormLabel>
+            )}
             <FormControl>
                     {media.src ? (
                         <div key={input.id} className="flex flex-col w-full gap-2">
