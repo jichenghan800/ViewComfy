@@ -954,105 +954,105 @@ function FormMediaInput(args: { input: IInputForm, field: any, editMode?: boolea
         setIsDragOver(true);
     };
 
-    return (
-        <FormItem key={input.id}>
-            {!media.src && (
-                <FormLabel className={FORM_STYLE.label}>{input.title}
-                    {input.tooltip && (
-                        <Tooltip>
-                            <TooltipTrigger className="">
-                                <Info className="h-4 w-4" onClick={(e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                }} />
-                            </TooltipTrigger>
-                            <TooltipContent className="text-center whitespace-pre-wrap">
-                                <p>
-                                    {input.tooltip}
-                                </p>
-                            </TooltipContent>
-                        </Tooltip>)}
-                    {editMode && (
-                        <FieldActionButtons remove={remove} index={index} setShowEditDialog={setShowEditDialog} input={input} field={field} />
-                    )}
-                </FormLabel>
-            )}
-            <FormControl>
-                    {media.src ? (
-                        <div key={input.id} className="flex flex-col w-full gap-2">
-                            {(input.valueType === "image") && (
-                                <>
-                                    <div
-                                        className={cn(
-                                            "w-full min-h-[260px] max-h-[504px] flex items-center justify-center border rounded-md relative bg-muted/30 transition-all",
-                                            isDragOver && "ring-2 ring-primary border-transparent"
-                                        )}
-                                        onDragEnter={handleDragEnter}
-                                        onDragOver={handleDragOver}
-                                        onDragLeave={handleDragLeave}
-                                        onDrop={handleDropReplace}
-                                    >
-                                        <SelectableImage imageUrl={media.src} className="relative w-full h-full flex items-center justify-center">
-                                            <img
-                                                src={media.src}
-                                                alt={media.name}
-                                                className="max-h-[504px] max-w-full h-auto w-auto object-contain"
-                                            />
-                                        </SelectableImage>
-                                        {isDragOver && (
-                                            <div className="absolute inset-0 bg-background/60 text-sm text-muted-foreground flex items-center justify-center">
-                                                松开鼠标以替换图片
-                                            </div>
-                                        )}
-                                    </div>
-                                    <div className="flex flex-row items-center gap-2">
-                                        <Button
-                                            type="button"
-                                            variant="secondary"
-                                            className="border-2 text-muted-foreground"
-                                            onClick={onDelete}
-                                        >
-                                            <Trash2 className="size-5 mr-2" /> Remove {input.valueType}
-                                        </Button>
-                                    </div>
-                                </>
+    if (media.src) {
+        return (
+            <div key={input.id} className="flex flex-col w-full gap-2">
+                {(input.valueType === "image") && (
+                    <>
+                        <div
+                            className={cn(
+                                "w-full min-h-[260px] max-h-[504px] flex items-center justify-center border rounded-md relative bg-muted/30 transition-all",
+                                isDragOver && "ring-2 ring-primary border-transparent"
                             )}
-                            {(input.valueType !== "image") && (
-                                <>
-                                    <div className="max-w-full h-48 flex items-center justify-center overflow-hidden border rounded-md relative">
-                                        {(input.valueType === "video") && (
-                                            <video
-                                                className="max-w-full max-h-full object-contain"
-                                                controls
-                                            >
-                                                <track default kind="captions" srcLang="en" src="" />
-                                                <source src={media.src} />
-                                            </video>
-                                        )}
-                                        {(input.valueType === "audio") && (
-                                            <audio src={media.src} controls />
-                                        )}
-                                    </div>
-                                    <Button
-                                        type="button"
-                                        variant="secondary"
-                                        className="border-2 text-muted-foreground"
-                                        onClick={onDelete}
-                                    >
-                                        <Trash2 className="size-5 mr-2" /> Remove {input.valueType}
-                                    </Button>
-                                </>
+                            onDragEnter={handleDragEnter}
+                            onDragOver={handleDragOver}
+                            onDragLeave={handleDragLeave}
+                            onDrop={handleDropReplace}
+                        >
+                            <SelectableImage imageUrl={media.src} className="relative w-full h-full flex items-center justify-center">
+                                <img
+                                    src={media.src}
+                                    alt={media.name}
+                                    className="max-h-[504px] max-w-full h-auto w-auto object-contain"
+                                />
+                            </SelectableImage>
+                            {isDragOver && (
+                                <div className="absolute inset-0 bg-background/60 text-sm text-muted-foreground flex items-center justify-center">
+                                    松开鼠标以替换图片
+                                </div>
                             )}
                         </div>
-                    ) : (
-                        <Dropzone
-                            key={input.id}
-                            onChange={field.onChange}
-                            fileExtensions={fileExtensions}
-                            className="form-dropzone w-full min-h-[260px]"
-                            inputPlaceholder={field.value?.name}
-                        />
-                    )}
+                        <div className="flex flex-row items-center gap-2">
+                            <Button
+                                type="button"
+                                variant="secondary"
+                                className="border-2 text-muted-foreground"
+                                onClick={onDelete}
+                            >
+                                <Trash2 className="size-5 mr-2" /> Remove {input.valueType}
+                            </Button>
+                        </div>
+                    </>
+                )}
+                {(input.valueType !== "image") && (
+                    <>
+                        <div className="max-w-full h-48 flex items-center justify-center overflow-hidden border rounded-md relative">
+                            {(input.valueType === "video") && (
+                                <video
+                                    className="max-w-full max-h-full object-contain"
+                                    controls
+                                >
+                                    <track default kind="captions" srcLang="en" src="" />
+                                    <source src={media.src} />
+                                </video>
+                            )}
+                            {(input.valueType === "audio") && (
+                                <audio src={media.src} controls />
+                            )}
+                        </div>
+                        <Button
+                            type="button"
+                            variant="secondary"
+                            className="border-2 text-muted-foreground"
+                            onClick={onDelete}
+                        >
+                            <Trash2 className="size-5 mr-2" /> Remove {input.valueType}
+                        </Button>
+                    </>
+                )}
+            </div>
+        );
+    }
+
+    return (
+        <FormItem key={input.id}>
+            <FormLabel className={FORM_STYLE.label}>{input.title}
+                {input.tooltip && (
+                    <Tooltip>
+                        <TooltipTrigger className="">
+                            <Info className="h-4 w-4" onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                            }} />
+                        </TooltipTrigger>
+                        <TooltipContent className="text-center whitespace-pre-wrap">
+                            <p>
+                                {input.tooltip}
+                            </p>
+                        </TooltipContent>
+                    </Tooltip>)}
+                {editMode && (
+                    <FieldActionButtons remove={remove} index={index} setShowEditDialog={setShowEditDialog} input={input} field={field} />
+                )}
+            </FormLabel>
+            <FormControl>
+                <Dropzone
+                    key={input.id}
+                    onChange={field.onChange}
+                    fileExtensions={fileExtensions}
+                    className="form-dropzone w-full min-h-[260px]"
+                    inputPlaceholder={field.value?.name}
+                />
             </FormControl>
         </FormItem>
     )
