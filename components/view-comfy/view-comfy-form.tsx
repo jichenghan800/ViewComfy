@@ -89,13 +89,16 @@ export function ViewComfyForm(args: {
     const { form, onSubmit, inputFieldArray, advancedFieldArray, editMode = false, isLoading = false, downloadViewComfyJSON } = args;
     const [editDialogInput, setShowEditDialogInput] = useState<IEditFieldDialog | undefined>(undefined);
     const { viewComfyState, viewComfyStateDispatcher } = useViewComfy();
-    const watchedFields = useWatch({ control: form.control, name: ["inputs", "advancedInputs"] });
+    const [watchedInputs = [], watchedAdvanced = []] = useWatch({ control: form.control, name: ["inputs", "advancedInputs"] }) as [
+        Array<{ inputs?: Array<{ value?: unknown }> }> | undefined,
+        Array<{ inputs?: Array<{ value?: unknown }> }> | undefined
+    ];
     const hasUploadedMedia = useMemo(() => {
-        const groups = (watchedFields || []) as Array<{ inputs?: Array<{ value?: unknown }> }>;
+        const groups = [...(watchedInputs || []), ...(watchedAdvanced || [])];
         return groups.some((group) =>
             (group.inputs || []).some((input) => input.value instanceof File || input.value instanceof ImageMasked)
         );
-    }, [watchedFields]);
+    }, [watchedInputs, watchedAdvanced]);
 
 
     const handleSaveSubmit = (data: IViewComfyBase) => {
