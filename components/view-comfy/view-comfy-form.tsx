@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
-import React from "react";
+import React, { useMemo } from "react";
 import { useFieldArray, type UseFieldArrayRemove, type UseFieldArrayReturn, type UseFormReturn } from "react-hook-form"
 import {
     Form,
@@ -89,6 +89,13 @@ export function ViewComfyForm(args: {
     const { form, onSubmit, inputFieldArray, advancedFieldArray, editMode = false, isLoading = false, downloadViewComfyJSON } = args;
     const [editDialogInput, setShowEditDialogInput] = useState<IEditFieldDialog | undefined>(undefined);
     const { viewComfyState, viewComfyStateDispatcher } = useViewComfy();
+    const watchedFields = form.watch(["inputs", "advancedInputs"]);
+    const hasUploadedMedia = useMemo(() => {
+        const groups = (watchedFields || []) as Array<{ inputs?: Array<{ value?: unknown }> }>;
+        return groups.some((group) =>
+            (group.inputs || []).some((input) => input.value instanceof File || input.value instanceof ImageMasked)
+        );
+    }, [watchedFields]);
 
 
     const handleSaveSubmit = (data: IViewComfyBase) => {
@@ -270,7 +277,7 @@ export function ViewComfyForm(args: {
                                             </div>
                                         )}
 
-                                        {!editMode && (
+                                        {!editMode && !hasUploadedMedia && (
                                             <div id="workflow-title-description">
                                                 <h1 className="text-xl font-semibold">{form.getValues("title")}</h1>
                                                 <p className="text-md text-muted-foreground whitespace-pre-wrap">{form.getValues("description")}</p>
