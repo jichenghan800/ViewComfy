@@ -700,7 +700,7 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                                     <PreviewOutputsImageGallery viewComfyJSON={activeWorkflow?.viewComfyJSON} />
                                 </div>
                             )}
-                            <div className="flex-1 h-full p-4 flex overflow-y-auto">
+                            <div className="flex-1 h-full px-4 pb-4 pt-0 flex overflow-y-auto">
                                 <div className="flex flex-col w-full h-full">
                                     <Generating
                                         loading={loading}
@@ -709,7 +709,7 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                                         onCancel={() => cancelActiveRun()}
                                     />
                                     {flattenedOutputs.length > 0 && (
-                                        <div className="grid w-full gap-4 pt-0 h-full grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 auto-rows-min">
+                                        <div className="grid w-full gap-3 pt-0 h-full grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 auto-rows-min">
                                             {flattenedOutputs.map((item) => {
                                                 if (item.type === "error") {
                                                     return (
@@ -758,9 +758,9 @@ export default function PlaygroundPage({ editorEnabled, onEdit }: { editorEnable
 }
 
 const OUTPUT_PREVIEW_FRAME_IMAGE =
-    "w-full rounded-md border bg-muted flex items-center justify-center overflow-hidden transition-transform hover:scale-105 hover:cursor-pointer max-h-[504px]";
+    "w-full rounded-md border bg-muted flex items-center justify-center overflow-hidden transition-transform hover:scale-105 hover:cursor-pointer max-h-[605px]";
 const OUTPUT_PREVIEW_FRAME_VIDEO =
-    "w-full aspect-video rounded-md border bg-muted flex items-center justify-center overflow-hidden transition-transform hover:scale-105 hover:cursor-pointer max-h-[504px]";
+    "w-full aspect-video rounded-md border bg-muted flex items-center justify-center overflow-hidden transition-transform hover:scale-105 hover:cursor-pointer max-h-[605px]";
 
 export function ImageDialog({ output, showOutputFileName }: { output: { file: File | S3FilesData, url: string }, showOutputFileName: boolean }) {
     const backgroundColor = "black";

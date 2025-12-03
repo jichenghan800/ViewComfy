@@ -971,7 +971,7 @@ function FormMediaInput(args: { input: IInputForm, field: any, editMode?: boolea
                     <>
                         <div
                             className={cn(
-                                "w-full min-h-[260px] max-h-[504px] flex items-center justify-center border rounded-md relative bg-muted/30 transition-all",
+                                "w-full min-h-[260px] max-h-[605px] flex items-center justify-center border rounded-md relative bg-muted/30 transition-all",
                                 isDragOver && "ring-2 ring-primary border-transparent"
                             )}
                             onDragEnter={handleDragEnter}
@@ -983,7 +983,7 @@ function FormMediaInput(args: { input: IInputForm, field: any, editMode?: boolea
                                 <img
                                     src={media.src}
                                     alt={media.name}
-                                    className="max-h-[504px] max-w-full h-auto w-auto object-contain"
+                                    className="max-h-[605px] max-w-full h-auto w-auto object-contain"
                                 />
                             </SelectableImage>
                             {isDragOver && (
