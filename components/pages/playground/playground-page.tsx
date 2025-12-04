@@ -2,7 +2,8 @@
 import {
     Settings,
     Download,
-    CircleX
+    CircleX,
+    Trash2
 } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
@@ -46,7 +47,7 @@ import {
 } from "react-zoom-pan-pinch";
 import { IWorkflowHistoryModel, IWorkflowResult } from "@/app/interfaces/workflow-history";
 import { useWorkflowData } from "@/app/providers/workflows-data-provider";
-import { saveResult, loadAllResults, PersistedResult, clearAll } from "@/app/helpers/results-persist";
+import { saveResult, loadAllResults, PersistedResult, clearAll as clearAllPersist, deleteResult } from "@/app/helpers/results-persist";
 import { SettingsService } from "@/app/services/settings-service";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -73,6 +74,8 @@ interface IResults {
 
 const apiErrorHandler = new ApiErrorHandler();
 const settingsService = new SettingsService();
+const OUTPUTS_COUNT_EVENT = "vc:outputs-count";
+const CLEAR_OUTPUTS_EVENT = "vc:clear-outputs";
 
 // Dynamically import the user content wrapper
 const UserContentWrapper = dynamic(
@@ -139,7 +142,7 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
     const hasWorkflows = visibleWorkflows.length > 0 && !!activeWorkflow;
     const flattenedOutputs = useMemo(() => {
         const items: Array<
-            | { type: "output"; key: string; output: IOutput }
+            | { type: "output"; key: string; output: IOutput; promptId: string; outputIndex: number }
             | { type: "error"; key: string; generation: IGeneration; promptId: string }
         > = [];
         for (const [promptId, generation] of Object.entries(results)) {
@@ -148,7 +151,7 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                 continue;
             }
             generation.outputs.forEach((output, idx) => {
-                items.push({ type: "output", key: `${promptId}-${idx}`, output });
+                items.push({ type: "output", key: `${promptId}-${idx}`, output, promptId, outputIndex: idx });
             });
         }
         return items;
@@ -363,6 +366,45 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
         };
     }, [loading]);
 
+    const persistGeneration = useCallback(async (promptId: string, generation: IGeneration | undefined) => {
+        try {
+            if (!generation || generation.outputs.length === 0) {
+                await deleteResult(promptId);
+                return;
+            }
+            const itemsForPersist = await Promise.all(generation.outputs.map(async (o) => {
+                if (o.file instanceof S3FilesData) {
+                    try {
+                        const resp = await fetch(o.url, { mode: "cors" });
+                        if (!resp.ok) return null;
+                        const blob = await resp.blob();
+                        const filename = o.file.filename || (o.url.split("/").pop() || "output");
+                        return { filename, contentType: blob.type || o.file.contentType, blob };
+                    } catch {
+                        return null;
+                    }
+                }
+                const f = o.file as File;
+                return { filename: f.name || "output", contentType: f.type || "application/octet-stream", blob: f };
+            }));
+            const filtered = itemsForPersist.filter(Boolean) as { filename: string; contentType: string; blob: Blob }[];
+            if (filtered.length === 0) {
+                await deleteResult(promptId);
+                return;
+            }
+            const record: PersistedResult = {
+                promptId,
+                createdAt: Date.now(),
+                status: generation.status,
+                errorData: generation.errorData,
+                items: filtered
+            };
+            await saveResult(record);
+        } catch (e) {
+            console.error("Persist generation failed:", e);
+        }
+    }, []);
+
     const onSetResults = useCallback(async (params: ISetResults) => {
         const { promptId, status, errorData } = params;
         const outputs = params.outputs || [];
@@ -402,38 +444,7 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
         await sendNotification();
 
         // Persist to IndexedDB so refresh won't lose outputs.
-        try {
-            const itemsForPersist = await Promise.all(resultOutputs.map(async (o) => {
-                if (o.file instanceof S3FilesData) {
-                    try {
-                        const resp = await fetch(o.url, { mode: "cors" });
-                        const blob = await resp.blob();
-                        const filename = o.file.filename || (o.url.split("/").pop() || "output");
-                        return { filename, contentType: blob.type || o.file.contentType, blob };
-                    } catch {
-                        // If fetch fails (CORS/expired), skip persisting this item
-                        return null;
-                    }
-                } else {
-                    const f = o.file as File;
-                    return { filename: f.name || "output", contentType: f.type || "application/octet-stream", blob: f };
-                }
-            }));
-            const filtered = itemsForPersist.filter(Boolean) as { filename: string; contentType: string; blob: Blob }[];
-            if (filtered.length > 0) {
-                const record: PersistedResult = {
-                    promptId,
-                    createdAt: Date.now(),
-                    status,
-                    errorData,
-                    items: filtered
-                };
-                await saveResult(record);
-            }
-        } catch (e) {
-            // best-effort persistence; ignore failures
-            console.error("Persist outputs failed:", e);
-        }
+        await persistGeneration(promptId, { status, outputs: resultOutputs, errorData });
 
         // Optional: auto-download on success if enabled
         if (autoDownload && resultOutputs.length > 0) {
@@ -449,7 +460,7 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                 document.body.removeChild(link);
             }
         }
-    }, [setLoading, sendNotification, autoDownload]);
+    }, [setLoading, sendNotification, autoDownload, persistGeneration]);
 
     useEffect(() => {
         if (workflowsCompleted.length === 0) {
@@ -588,6 +599,71 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
         };
     }, [onSetResults, setLoading]);
 
+
+    const clearOutputs = useCallback(async () => {
+        let prevSnapshot: IResults = {};
+        setResults((prev) => {
+            prevSnapshot = prev;
+            return {};
+        });
+        for (const generation of Object.values(prevSnapshot)) {
+            for (const output of generation.outputs) {
+                if (output.file instanceof File) {
+                    URL.revokeObjectURL(output.url);
+                }
+            }
+        }
+        try {
+            await clearAllPersist();
+        } catch (e) {
+            console.error("Clear persisted outputs failed:", e);
+        }
+    }, []);
+
+    const removeOutput = useCallback(async (promptId: string, outputIndex: number) => {
+        let nextResults: IResults | null = null;
+        let nextGeneration: IGeneration | undefined;
+        setResults((prev) => {
+            const generation = prev[promptId];
+            if (!generation) return prev;
+            const outputs = [...generation.outputs];
+            const removedOutput = outputs.splice(outputIndex, 1)[0];
+            if (removedOutput && removedOutput.file instanceof File) {
+                URL.revokeObjectURL(removedOutput.url);
+            }
+            const updated: IResults = { ...prev };
+            if (outputs.length === 0) {
+                delete updated[promptId];
+                nextGeneration = undefined;
+                nextResults = updated;
+                return updated;
+            }
+            nextGeneration = { ...generation, outputs };
+            updated[promptId] = nextGeneration;
+            nextResults = updated;
+            return updated;
+        });
+        if (!nextResults) return;
+        try {
+            await persistGeneration(promptId, nextGeneration);
+        } catch (e) {
+            console.error("Remove output persistence failed:", e);
+        }
+    }, [persistGeneration]);
+
+    useEffect(() => {
+        if (typeof window === "undefined") return;
+        const handler = () => { void clearOutputs(); };
+        window.addEventListener(CLEAR_OUTPUTS_EVENT, handler);
+        return () => window.removeEventListener(CLEAR_OUTPUTS_EVENT, handler);
+    }, [clearOutputs]);
+
+    useEffect(() => {
+        if (typeof window === "undefined") return;
+        const count = flattenedOutputs.filter((item) => item.type === "output").length;
+        const evt = new CustomEvent(OUTPUTS_COUNT_EVENT, { detail: { count } });
+        window.dispatchEvent(evt);
+    }, [flattenedOutputs]);
 
     function onSubmit(data: IViewComfyWorkflow) {
         const inputs: { key: string, value: unknown }[] = [];
@@ -730,6 +806,7 @@ function PlaygroundPageContent({ doPost, loading, setLoading, runningWorkflows, 
                                                             output={item.output}
                                                             showOutputFileName={showOutputFileName}
                                                             textOutputEnabled={textOutputEnabled}
+                                                            onDelete={() => removeOutput(item.promptId, item.outputIndex)}
                                                         />
                                                     </Fragment>
                                                 );
@@ -996,11 +1073,14 @@ export function FileOutput({ output }: { output: IOutput }) {
 function OutputRenderer({
     output,
     textOutputEnabled,
-    showOutputFileName }:
+    showOutputFileName,
+    onDelete,
+}:
     {
         output: IOutput,
         textOutputEnabled: boolean,
         showOutputFileName: boolean,
+        onDelete: () => void,
     }) {
 
     const getOutputComponent = () => {
@@ -1025,26 +1105,37 @@ function OutputRenderer({
 
     const outputComponent = getOutputComponent();
 
+    const showText = (output.file instanceof S3FilesData ? output.file.contentType : output.file.type).startsWith('text/') && textOutputEnabled;
+
     return (
-        <>
-            {outputComponent && (
-                <div
+        <div
             key={output.url}
             className="flex items-center justify-center w-full"
         >
-            <BlurFade key={output.url} delay={0.25} inView className="flex items-center justify-center w-full h-full">
-                {outputComponent}
+            <BlurFade key={output.url} delay={0.25} inView className="flex w-full flex-col gap-2">
+                <div className="flex w-full justify-end">
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label="删除该输出"
+                        className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                        onClick={onDelete}
+                    >
+                        <Trash2 className="h-4 w-4" />
+                    </Button>
+                </div>
+                {outputComponent && (
+                    <div className="flex items-center justify-center w-full h-full">
+                        {outputComponent}
+                    </div>
+                )}
+                {showText && (
+                    <div className="flex items-center justify-center w-full h-full">
+                        <TextOutput output={output} />
+                    </div>
+                )}
             </BlurFade>
         </div>
-            )}
-            {
-                ((output.file instanceof S3FilesData ? output.file.contentType : output.file.type).startsWith('text/') && textOutputEnabled) && (
-                    <BlurFade key={`${output.url}-text`} delay={0.25} inView className="flex items-center justify-center w-full h-full">
-                        <TextOutput output={output} />
-                    </BlurFade>
-                )
-            }
-        </>
     )
 }
 

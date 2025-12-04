@@ -6,12 +6,14 @@ import { useEffect, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton"
 import Image from "next/image";
 import { SignedIn, UserButton } from "@clerk/nextjs";
+import { Trash2 } from "lucide-react";
 
 export function TopNav() {
     const userManagementEnabled = process.env.NEXT_PUBLIC_USER_MANAGEMENT === "true";
     const { viewComfyState } = useViewComfy();
     const [appTitle, setAppTitle] = useState("ViewComfy");
     const [appImg, setAppImg] = useState<string | undefined>(undefined);
+    const [hasOutputs, setHasOutputs] = useState(false);
 
     useEffect(() => {
         setAppTitle(viewComfyState.appTitle || "ViewComfy");
@@ -44,6 +46,16 @@ export function TopNav() {
         };
     }, []);
 
+    useEffect(() => {
+        if (typeof window === "undefined") return;
+        const handler = (e: Event) => {
+            const ce = e as CustomEvent<{ count?: number }>;
+            setHasOutputs((ce.detail?.count ?? 0) > 0);
+        };
+        window.addEventListener("vc:outputs-count", handler as EventListener);
+        return () => window.removeEventListener("vc:outputs-count", handler as EventListener);
+    }, []);
+
     return (
         <nav className="flex items-center justify-between px-4 py-2 bg-background border-b gap-2">
 
@@ -58,6 +70,19 @@ export function TopNav() {
             )}
             <div className="flex items-center gap-2">
                 {hasPending && null}
+                <Button
+                    variant="outline"
+                    size="icon"
+                    aria-label="清空所有生成结果"
+                    disabled={!hasOutputs}
+                    onClick={() => {
+                        if (typeof window !== "undefined") {
+                            window.dispatchEvent(new Event("vc:clear-outputs"));
+                        }
+                    }}
+                >
+                    <Trash2 className="h-[1.2rem] w-[1.2rem]" />
+                </Button>
                 <ModeToggle />
                 {userManagementEnabled && (
                     // <UserNav />
