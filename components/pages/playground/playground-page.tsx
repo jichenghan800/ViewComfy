@@ -985,7 +985,7 @@ export function ImageDialog({ output, showOutputFileName, onDelete }: { output: 
     )
 }
 
-export function VideoDialog({ output }: { output: IOutput }) {
+export function VideoDialog({ output, onDelete }: { output: IOutput, onDelete?: () => void }) {
     return (
         <Dialog>
             <DialogTrigger asChild>
@@ -1006,6 +1006,30 @@ export function VideoDialog({ output }: { output: IOutput }) {
                 >
                     <source src={output.url} />
                 </video>
+                <DialogFooter className="bg-transparent flex gap-2">
+                    {onDelete && (
+                        <Button
+                            variant="destructive"
+                            className="w-full"
+                            onClick={() => {
+                                onDelete();
+                            }}
+                        >
+                            删除
+                        </Button>
+                    )}
+                    <Button
+                        className="w-full"
+                        onClick={() => {
+                            const link = document.createElement('a');
+                            link.href = output.url;
+                            link.download = `${output.url.split('/').pop()}`;
+                            link.click();
+                        }}
+                    >
+                        Download
+                    </Button>
+                </DialogFooter>
             </DialogContent>
         </Dialog>
     )
@@ -1099,7 +1123,7 @@ function OutputRenderer({
         if (contentType.startsWith('image/') && contentType !== "image/vnd.adobe.photoshop") {
             return <ImageDialog output={output} showOutputFileName={showOutputFileName} onDelete={onDelete} />;
         } else if (contentType.startsWith('video/')) {
-            return <VideoDialog output={output} />
+            return <VideoDialog output={output} onDelete={onDelete} />
         } else if (contentType.startsWith('audio/')) {
             return <AudioDialog output={output} />
         } else if (contentType.startsWith('text/')) {
