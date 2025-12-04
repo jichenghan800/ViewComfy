@@ -57,7 +57,14 @@ export default function PlaygroundForm(props: {
 
 
     return (
-        <ViewComfyForm form={form} onSubmit={onSubmit} inputFieldArray={inputFieldArray} advancedFieldArray={advancedFieldArray} isLoading={loading}>
+        <ViewComfyForm
+            form={form}
+            onSubmit={onSubmit}
+            inputFieldArray={inputFieldArray}
+            advancedFieldArray={advancedFieldArray}
+            isLoading={loading}
+            stickyFooter
+        >
             <Button type="submit" className="w-full" disabled={loading}>
                 Generate <WandSparkles className={cn("size-5 ml-2")} />
             </Button>

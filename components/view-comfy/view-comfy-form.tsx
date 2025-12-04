@@ -83,10 +83,11 @@ export function ViewComfyForm(args: {
     editMode?: boolean,
     downloadViewComfyJSON?: (data: IViewComfyBase) => void,
     children?: React.ReactNode,
-    isLoading?: boolean
+    isLoading?: boolean,
+    stickyFooter?: boolean,
 
 }) {
-    const { form, onSubmit, inputFieldArray, advancedFieldArray, editMode = false, isLoading = false, downloadViewComfyJSON } = args;
+    const { form, onSubmit, inputFieldArray, advancedFieldArray, editMode = false, isLoading = false, downloadViewComfyJSON, stickyFooter = false } = args;
     const [editDialogInput, setShowEditDialogInput] = useState<IEditFieldDialog | undefined>(undefined);
     const { viewComfyState, viewComfyStateDispatcher } = useViewComfy();
     const [watchedInputs = [], watchedAdvanced = []] = useWatch({ control: form.control, name: ["inputs", "advancedInputs"] }) as [
@@ -134,7 +135,7 @@ export function ViewComfyForm(args: {
 
                     <div className="flex flex-row gap-x-2 flex-1 min-h-0">
                         <div className='flex-col flex-1 items-start gap-4 flex mr-1 min-h-0'>
-                            <div id="inputs-form" className="flex flex-col w-full h-full min-h-[50vh]">
+                            <div id="inputs-form" className="flex flex-col w-full h-full min-h-0">
                                 <ScrollArea className="h-full flex-1 px-[5px] pr-4">
                                     <div className="grid w-full items-start gap-4">
                                         {editMode && (
@@ -385,7 +386,7 @@ export function ViewComfyForm(args: {
                                         {advancedFieldArray.fields.length > 0 && (
                                             <AdvancedInputSection inputFieldArray={inputFieldArray} advancedFieldArray={advancedFieldArray} form={form} editMode={editMode} isLoading={isLoading} setShowEditDialog={setShowEditDialogInput} />
                                         )}
-                                        {!editMode && args.children && (
+                                        {!editMode && args.children && !stickyFooter && (
                                             <div className="pt-6 pb-2 flex justify-center">
                                                 <div className="w-full max-w-xs">
                                                     {args.children}
@@ -394,6 +395,13 @@ export function ViewComfyForm(args: {
                                         )}
                                     </div>
                                 </ScrollArea>
+                                {!editMode && args.children && stickyFooter && (
+                                    <div className="sticky bottom-0 left-0 right-0 z-10 bg-background/95 backdrop-blur p-4 border-t flex justify-center">
+                                        <div className="w-full max-w-xs">
+                                            {args.children}
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                         </div>
                         {editMode && (
@@ -883,7 +891,7 @@ function FormMediaInput(args: { input: IInputForm, field: any, editMode?: boolea
 
     let fileExtensions: string[] = []
     if (input.valueType === "image") {
-        fileExtensions = ['png', 'jpg', 'jpeg']
+        fileExtensions = ['png', 'jpg', 'jpeg', 'webp']
     } else if (input.valueType === "video") {
         fileExtensions = ['mp4', 'avi', 'webm', 'mkv', 'gif']
     } else if (input.valueType === "audio") {
@@ -1077,7 +1085,7 @@ function FormMaskInput(args: { input: IInputForm, field: any, editMode?: boolean
     });
 
     const [maskFile, setMaskFile] = useState<File | undefined>(undefined);
-    const fileExtensions: string[] = ['png', 'jpg', 'jpeg'];
+    const fileExtensions: string[] = ['png', 'jpg', 'jpeg', 'webp'];
     const [showMaskEditor, setShowMaskEditor] = useState(false);
     const [fileInput, setFileInput] = useState<File | null>(null);
     const [maskImg, setMaskImg] = useState({
