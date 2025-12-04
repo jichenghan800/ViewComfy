@@ -3,7 +3,6 @@ import {
     Settings,
     Download,
     CircleX,
-    Trash2
 } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
@@ -841,7 +840,7 @@ const OUTPUT_PREVIEW_FRAME_IMAGE =
 const OUTPUT_PREVIEW_FRAME_VIDEO =
     "w-full aspect-video rounded-md border bg-muted flex items-center justify-center overflow-hidden transition-transform hover:scale-105 hover:cursor-pointer max-h-[605px]";
 
-export function ImageDialog({ output, showOutputFileName }: { output: { file: File | S3FilesData, url: string }, showOutputFileName: boolean }) {
+export function ImageDialog({ output, showOutputFileName, onDelete }: { output: { file: File | S3FilesData, url: string }, showOutputFileName: boolean, onDelete?: () => void }) {
     const backgroundColor = "black";
     const scaleUp = false;
     const zoomFactor = 8;
@@ -960,7 +959,18 @@ export function ImageDialog({ output, showOutputFileName }: { output: { file: Fi
                         </TransformComponent>
                     </TransformWrapper>
                 </div>
-                <DialogFooter className="bg-transparent">
+                <DialogFooter className="bg-transparent flex gap-2">
+                    {onDelete && (
+                        <Button
+                            variant="destructive"
+                            className="w-full"
+                            onClick={() => {
+                                onDelete();
+                            }}
+                        >
+                            删除
+                        </Button>
+                    )}
                     <Button className="w-full"
                         onClick={() => {
                             const link = document.createElement('a');
@@ -1087,11 +1097,7 @@ function OutputRenderer({
         const contentType = output.file instanceof S3FilesData ? output.file.contentType : output.file.type;
 
         if (contentType.startsWith('image/') && contentType !== "image/vnd.adobe.photoshop") {
-            return (
-                <SelectableImage imageUrl={output.url}>
-                    <ImageDialog output={output} showOutputFileName={showOutputFileName} />
-                </SelectableImage>
-            );
+            return <ImageDialog output={output} showOutputFileName={showOutputFileName} onDelete={onDelete} />;
         } else if (contentType.startsWith('video/')) {
             return <VideoDialog output={output} />
         } else if (contentType.startsWith('audio/')) {
@@ -1104,7 +1110,7 @@ function OutputRenderer({
     }
 
     const outputComponent = getOutputComponent();
-
+    const isImage = (output.file instanceof S3FilesData ? output.file.contentType : output.file.type).startsWith('image/') && (output.file instanceof S3FilesData ? output.file.contentType : output.file.type) !== "image/vnd.adobe.photoshop";
     const showText = (output.file instanceof S3FilesData ? output.file.contentType : output.file.type).startsWith('text/') && textOutputEnabled;
 
     return (
@@ -1113,20 +1119,13 @@ function OutputRenderer({
             className="flex items-center justify-center w-full"
         >
             <BlurFade key={output.url} delay={0.25} inView className="flex w-full flex-col gap-2">
-                <div className="flex w-full justify-end">
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label="删除该输出"
-                        className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                        onClick={onDelete}
-                    >
-                        <Trash2 className="h-4 w-4" />
-                    </Button>
-                </div>
                 {outputComponent && (
                     <div className="flex items-center justify-center w-full h-full">
-                        {outputComponent}
+                        {isImage ? (
+                            <SelectableImage imageUrl={output.url}>
+                                {outputComponent}
+                            </SelectableImage>
+                        ) : outputComponent}
                     </div>
                 )}
                 {showText && (

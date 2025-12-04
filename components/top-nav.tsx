@@ -7,6 +7,16 @@ import { Skeleton } from "@/components/ui/skeleton"
 import Image from "next/image";
 import { SignedIn, UserButton } from "@clerk/nextjs";
 import { Trash2 } from "lucide-react";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 export function TopNav() {
     const userManagementEnabled = process.env.NEXT_PUBLIC_USER_MANAGEMENT === "true";
@@ -14,6 +24,7 @@ export function TopNav() {
     const [appTitle, setAppTitle] = useState("ViewComfy");
     const [appImg, setAppImg] = useState<string | undefined>(undefined);
     const [hasOutputs, setHasOutputs] = useState(false);
+    const [confirmClearOpen, setConfirmClearOpen] = useState(false);
 
     useEffect(() => {
         setAppTitle(viewComfyState.appTitle || "ViewComfy");
@@ -70,19 +81,35 @@ export function TopNav() {
             )}
             <div className="flex items-center gap-2">
                 {hasPending && null}
-                <Button
-                    variant="outline"
-                    size="icon"
-                    aria-label="清空所有生成结果"
-                    disabled={!hasOutputs}
-                    onClick={() => {
-                        if (typeof window !== "undefined") {
-                            window.dispatchEvent(new Event("vc:clear-outputs"));
-                        }
-                    }}
-                >
-                    <Trash2 className="h-[1.2rem] w-[1.2rem]" />
-                </Button>
+                <AlertDialog open={confirmClearOpen} onOpenChange={setConfirmClearOpen}>
+                    <AlertDialogTrigger asChild>
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            aria-label="清空所有生成结果"
+                            disabled={!hasOutputs}
+                        >
+                            <Trash2 className="h-[1.2rem] w-[1.2rem]" />
+                        </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>确认清空所有生成结果？</AlertDialogTitle>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                            <AlertDialogCancel>取消</AlertDialogCancel>
+                            <AlertDialogAction
+                                onClick={() => {
+                                    if (typeof window !== "undefined") {
+                                        window.dispatchEvent(new Event("vc:clear-outputs"));
+                                    }
+                                }}
+                            >
+                                清空
+                            </AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
                 <ModeToggle />
                 {userManagementEnabled && (
                     // <UserNav />
